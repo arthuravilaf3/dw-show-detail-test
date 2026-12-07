@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>DailyWire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&display=swap">
+<style>
+/* The app prototype for the usability test: the Option B screens from Figma (podcast, series, movie), built at the
+   design's 393 points and scaled to the phone's width. No status bar drawn: the phone's own is above it.
+   ?page=podcast|series|movie  ?v=A|B (podcast only: A = square art + Latest Episode card, B = full art + button) */
+:root {
+  color-scheme: dark;
+  --bg: #0a0909; --t-bold: #fafafa; --t-subtle: #dfdfdf; --t-subtlest: #8f8f8f; --b-bold: #292929;
+  --inv-bg: #fafafa; --inv-t: #0a0909; --chip-bg: #292929; --surface: #151515; --red: #db3d3b;
+  --font: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--t-bold); font-family: var(--font); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+p, h1, h2, h3 { margin: 0; }
+img { display: block; max-width: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+[hidden] { display: none !important; }
+.screen { position: absolute; top: 0; left: 0; width: 393px; background: var(--bg); overflow: hidden; transform-origin: 0 0; }
+
+/* fixed chrome: the nav, and the glass bar behind it once content slides under */
+.hdr-bg { position: absolute; top: 0; left: 0; width: 393px; height: 52px; background: rgba(10,9,9,.7); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); opacity: 0; z-index: 19; pointer-events: none; }
+.hdr { position: absolute; top: 0; left: 0; width: 393px; z-index: 20; padding-top: 6px; }
+.nav { width: 100%; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; }
+.nav .back { width: 40px; height: 40px; display: grid; place-items: center; }
+.nav .icons { display: flex; gap: 16px; align-items: center; padding: 8px; }
+.nav img { width: 24px; height: 24px; }
+.nav .back img { transform: rotate(-90deg); }
+
+.scroll { position: absolute; inset: 0; z-index: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.scroll::-webkit-scrollbar { display: none; }
+.page { position: relative; width: 393px; display: flex; flex-direction: column; padding-bottom: 40px; }
+.topfade { position: absolute; top: 0; left: 0; width: 393px; height: 110px; background: linear-gradient(to bottom, rgba(0,0,0,.4), rgba(0,0,0,0)); z-index: 2; pointer-events: none; }
+
+/* the cover sits still behind the page; it blurs, fades and darkens as the page scrolls */
+.backdrop { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--bg); }
+.backdrop .layer { position: absolute; left: 0; top: 0; width: 393px; overflow: hidden; transform-origin: 50% 0; will-change: filter, opacity, transform; }
+.backdrop .dim { position: absolute; inset: 0; background: var(--bg); opacity: 0; }
+.bd-hero { height: 588px; }
+.bd-hero > .art, .bd-hero > .art-blur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bd-hero > .art-blur { filter: blur(10px); -webkit-mask-image: linear-gradient(to bottom, transparent 50%, #000 100%); mask-image: linear-gradient(to bottom, transparent 50%, #000 100%); }
+.bd-hero > .grad { position: absolute; left: 0; bottom: 0; width: 393px; height: 300px; background: linear-gradient(180.6deg, rgba(10,9,9,0) 1.105%, rgba(10,9,9,.55) 45.527%, rgba(10,9,9,.9) 75.142%, #0a0909 99.821%); }
+.bd-pod .art-blur { position: absolute; left: -153px; top: -120px; width: 700px; height: 700px; object-fit: cover; filter: blur(30px); }
+.bd-pod .scrim { position: absolute; left: 0; top: 0; width: 393px; height: 100%; background: linear-gradient(180deg, rgba(10,9,9,.3) 0%, rgba(10,9,9,.55) 45%, rgba(10,9,9,.9) 75%, #0a0909 100%); }
+
+/* hero (series, movie, podcast B) */
+.hero { position: relative; width: 393px; height: 588px; flex: none; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 16px 16px; }
+.hero .content { position: relative; width: 361px; display: flex; flex-direction: column; gap: 12px; }
+.logo-mv { width: 214px; height: 35px; object-fit: contain; object-position: left center; }
+.logo-sr { width: 190px; height: 31px; margin-top: 66px; }
+.logo-pd { width: 132px; height: 52px; object-fit: contain; object-position: left center; }
+.meta { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.pub { display: flex; gap: 6px; align-items: center; }
+.avatar { width: 16px; height: 16px; border-radius: 999px; background: var(--chip-bg); display: grid; place-items: center; overflow: hidden; flex: none; }
+.avatar .dw { width: 11.2px; height: 6.912px; }
+.avatar .host { width: 16px; height: 16px; object-fit: cover; border-radius: 999px; }
+.pub span { font: 500 14px/1 var(--font); color: var(--t-bold); text-decoration: underline; text-underline-position: from-font; }
+.dotsep { font: 600 14px/1.5 var(--font); letter-spacing: .28px; color: #fff; }
+.facts { display: flex; gap: 8px; align-items: center; font: 400 14px/1.5 var(--font); letter-spacing: .28px; color: var(--t-subtle); }
+.desc { width: 361px; font: 400 14px/1.5 var(--font); letter-spacing: .28px; color: var(--t-subtle); }
+.more { font-weight: 600; color: var(--t-bold); letter-spacing: inherit; }
+
+.body { padding: 16px; }
+.body .inner { width: 361px; display: flex; flex-direction: column; gap: 12px; }
+.btn { width: 100%; display: flex; gap: 8px; align-items: center; justify-content: center; padding: 16px 32px; border-radius: 4px; background: var(--inv-bg); color: var(--inv-t); font: 600 14px/1 var(--font); }
+.btn img { width: 16px; height: 16px; }
+.actions { display: flex; gap: 16px; align-items: flex-start; }
+.act { display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; padding: 8px; border-radius: 4px; }
+.act img { width: 20px; height: 20px; }
+.act span { font: 500 12px/1 var(--font); color: var(--t-subtle); white-space: nowrap; }
+
+.tabs { width: 393px; flex: none; display: flex; gap: 20px; align-items: flex-end; padding: 16px 12px 0; border-bottom: 1px solid var(--b-bold); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; padding-bottom: 12px; border-bottom: 1px solid transparent; margin-bottom: -1px; font: 400 14px/1 var(--font); color: var(--t-subtlest); white-space: nowrap; }
+.tab[aria-selected="true"] { color: var(--t-bold); border-bottom-color: var(--t-bold); }
+
+/* DS Full Podcast Card */
+.list { width: 393px; padding: 0 12px 16px; display: flex; flex-direction: column; gap: 16px; }
+.card { width: 100%; display: flex; flex-direction: column; gap: 16px; padding-bottom: 16px; }
+.card .info { display: flex; flex-direction: column; gap: 12px; }
+.card .ep { display: flex; gap: 12px; align-items: flex-start; }
+.th { position: relative; width: 160px; height: 90px; border-radius: 8px; overflow: hidden; flex: none; background: var(--surface); }
+.th img { width: 100%; height: 100%; object-fit: cover; }
+.badge { position: absolute; right: 6px; bottom: 6px; padding: 4px 8px; border-radius: 4px; background: rgba(0,0,0,.8); font: 400 12px/1 var(--font); color: var(--t-bold); white-space: nowrap; }
+.card .ttl { width: 197px; font: 400 14px/1.5 var(--font); color: var(--t-bold); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card .cd { font: 400 14px/1.5 var(--font); color: var(--t-subtlest); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card .cm { min-height: 12px; font: 400 12px/1 var(--font); color: var(--t-subtlest); white-space: nowrap; }
+.card .icons { display: flex; align-items: center; justify-content: space-between; }
+.card .icons .right { display: flex; gap: 8px; align-items: center; }
+.ib { width: 24px; height: 24px; padding: 2px; display: grid; place-items: center; border-radius: 999px; }
+.ib img { width: 20px; height: 20px; }
+.line { width: 100%; height: 4px; flex: none; }
+.season { display: flex; gap: 8px; align-items: center; padding: 24px 0; width: 100%; }
+.season p { font: 600 17px/1.2 var(--font); color: #fff; }
+.season img { width: 24px; height: 24px; }
+.s-head { display: flex; flex-direction: column; gap: 4px; padding: 24px 0 4px; }
+.s-head .t { font: 600 16px/1.2 var(--font); color: var(--t-bold); }
+.s-head .s { font: 400 14px/1.5 var(--font); color: var(--t-subtlest); }
+.divider { display: flex; align-items: center; gap: 12px; padding: 16px 0 4px; }
+.divider p { font: 600 17px/1.2 var(--font); color: #fff; white-space: nowrap; }
+.divider i { flex: 1; height: 1px; background: var(--b-bold); }
+
+/* podcast A header */
+.p-head { position: relative; width: 393px; display: flex; flex-direction: column; gap: 14px; padding: 60px 16px 8px; }
+.p-top { display: flex; gap: 16px; align-items: center; width: 100%; }
+.p-art { width: 106px; height: 106px; border-radius: 8px; object-fit: cover; box-shadow: 0 8px 24px rgba(0,0,0,.45); flex: none; }
+.p-title { flex: 1 0 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.p-title h1 { font: 600 20px/1.2 var(--font); color: var(--t-bold); }
+.p-desc { font: 400 14px/1.5 var(--font); color: var(--t-subtle); }
+.feat { width: 393px; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; }
+.feat .lt { padding: 4px 0; font: 500 14px/1.2 var(--font); color: #fff; }
+.fcard { display: flex; flex-direction: column; gap: 9.3px; padding: 8px; border-radius: 8px; background: linear-gradient(to bottom, rgba(26,108,220,.22) 50.3%, rgba(26,108,220,0) 100%); width: 100%; }
+.fthumb { position: relative; width: 100%; height: 197px; border-radius: 8px; overflow: hidden; background: var(--surface); }
+.fthumb img { width: 100%; height: 100%; object-fit: cover; }
+.fthumb .dur { position: absolute; right: 5.75px; bottom: 6.6px; padding: 3px 6px; border-radius: 3px; background: var(--bg); font: 400 10.8px/1.5 var(--font); color: var(--t-bold); }
+.fbody { display: flex; flex-direction: column; gap: 8px; }
+.fhead { display: flex; gap: 8px; align-items: flex-start; }
+.fhead p { flex: 1 0 0; min-width: 0; font: 400 16px/1.5 var(--font); color: var(--t-bold); }
+.fhead img { width: 18.6px; height: 18.6px; flex: none; }
+.fmeta { display: flex; gap: 6px; align-items: center; font: 400 12px/1 var(--font); color: var(--t-subtlest); }
+.fmeta img { width: 3px; height: 3px; }
+
+/* other tabs */
+.panel-pad { width: 393px; padding: 20px 12px 24px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
+.tile img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--surface); }
+.tile.is-tall img { aspect-ratio: 9 / 16; }
+.tile.is-square img { aspect-ratio: 1; background: #f0f0f0; }
+.tile p { margin-top: 8px; font: 400 14px/1.4 var(--font); color: var(--t-bold); }
+.tile small { display: block; margin-top: 4px; font: 400 12px/1 var(--font); color: var(--t-subtlest); }
+.about p { font: 400 14px/1.5 var(--font); color: var(--t-subtle); }
+.about h3 { margin: 0 0 8px; font: 600 16px/1.2 var(--font); }
+.about dl { margin: 20px 0 0; display: grid; gap: 12px; }
+.about dt { font: 400 12px/1 var(--font); color: var(--t-subtlest); }
+.about dd { margin: 4px 0 0; font: 500 14px/1.4 var(--font); }
+.cast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 12px; }
+.cast figure { margin: 0; text-align: center; }
+.cast img { width: 88px; height: 88px; border-radius: 999px; object-fit: cover; margin: 0 auto 8px; background: var(--surface); }
+.cast b { display: block; font: 500 14px/1.3 var(--font); }
+.cast span { display: block; margin-top: 2px; font: 400 12px/1.3 var(--font); color: var(--t-subtlest); }
+
+/* season picker */
+.sheet-layer { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
+.sheet-dim { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+.sheet { position: relative; background: #1b1b1b; border-radius: 16px 16px 0 0; padding: 8px 0 28px; }
+.sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: #555; margin: 4px auto 12px; }
+.sheet h3 { font: 600 17px/1.2 var(--font); padding: 4px 20px 12px; }
+.sheet button { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 16px 20px; font: 400 16px/1 var(--font); border-top: 1px solid #2a2a2a; }
+.sheet button[aria-current="true"] { font-weight: 600; }
+
+/* the app's player */
+.ap { position: absolute; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; }
+.ap-top { height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 0; }
+.ap-top .icons { display: flex; gap: 20px; padding-right: 4px; }
+.ap-top img { width: 24px; height: 24px; }
+.ap-video { position: relative; width: 393px; height: 221px; background: #000; overflow: hidden; }
+.ap-video img, .ap-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ap-ctrl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 22px; background: rgba(0,0,0,.25); }
+.ap-ctrl span { display: grid; place-items: center; border-radius: 999px; background: rgba(40,40,40,.6); }
+.ap-ctrl .s { width: 44px; height: 44px; } .ap-ctrl .l { width: 66px; height: 66px; }
+.ap-bar { position: absolute; left: 0; right: 0; bottom: 34px; height: 3px; background: rgba(255,255,255,.3); }
+.ap-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--red); transition: width 1s linear; }
+.ap-bar b { position: absolute; top: -4.5px; width: 12px; height: 12px; border-radius: 999px; background: var(--red); transform: translateX(-6px); left: 0; transition: left 1s linear; }
+.ap-row { position: absolute; left: 12px; right: 12px; bottom: 8px; display: flex; justify-content: space-between; align-items: center; font: 500 12px/1 var(--font); color: #fff; }
+.ap-row .r { display: flex; gap: 16px; align-items: center; }
+.ap-cc { border: 1.5px solid #fff; border-radius: 3px; padding: 1px 3px; font-size: 9px; font-weight: 700; }
+.ap-body { padding: 16px 16px 40px; display: flex; flex-direction: column; gap: 6px; }
+.ap-body h1 { font: 600 20px/1.3 var(--font); }
+.ap-body .show { font: 400 14px/1.4 var(--font); color: var(--t-subtle); }
+.ap-about { margin-top: 18px; padding: 20px; border-radius: 6px; background: #191919; }
+.ap-about b { display: block; font: 600 14px/1 var(--font); letter-spacing: .04em; margin-bottom: 12px; }
+.ap-about em { display: block; font: 400 13px/1 var(--font); font-style: normal; color: var(--t-subtlest); margin-bottom: 8px; text-transform: uppercase; }
+.ap-about p { font: 400 14px/1.5 var(--font); color: var(--t-subtle); }
+.spin { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.4); }
+.spin i { width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgba(255,255,255,.3); border-top-color: #fff; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin i { animation: none; } }
+</style>
+</head>
+<body>
+<div class="screen" id="screen">
+  <div class="backdrop" aria-hidden="true"><div class="layer" id="bdLayer"></div><div class="dim" id="bdDim"></div></div>
+  <div class="scroll" id="scroll"><main class="page" id="page"></main></div>
+  <div class="hdr-bg" id="hdrBg"></div>
+  <header class="hdr">
+    <nav class="nav" aria-label="Show">
+      <button type="button" class="back" aria-label="Back"><img src="app/assets/i-back.svg" alt=""></button>
+      <div class="icons">
+        <button type="button" aria-label="AirPlay"><img src="app/assets/i-airplay.svg" alt=""></button>
+        <button type="button" aria-label="Cast"><img src="app/assets/i-cast.svg" alt=""></button>
+        <button type="button" aria-label="Share"><img src="app/assets/i-share-nav.svg" alt=""></button>
+        <button type="button" aria-label="More"><img src="app/assets/i-dots.svg" alt=""></button>
+      </div>
+    </nav>
+  </header>
+  <div class="sheet-layer" id="sheet" hidden></div>
+  <section class="ap" id="player" hidden aria-label="Video player"></section>
+</div>
+<script>
+(async () => {
+const q = new URLSearchParams(location.search);
+const PAGE = ['podcast', 'series', 'movie'].includes(q.get('page')) ? q.get('page') : 'podcast';
+const V = q.get('v') === 'B' ? 'B' : 'A';
+const A = (f) => `app/assets/${f}`;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+const fmtDur = (sec) => { const m = Math.max(1, Math.round(sec / 60)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`; };
+const clock = (sec) => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+const get = (k) => fetch(`shared/${k}.json`).then((r) => r.json());
+const [POD, SER, MOV, REL, EXTRA] = await Promise.all(['podcast', 'series', 'movie', 'related', 'extra'].map(get));
+
+// what the participant does goes to the test page around this one
+const track = (name, data) => { try { if (window.parent !== window && window.parent.__dwTrack) window.parent.__dwTrack(name, data); } catch (e) { /* opened on its own */ } };
+const screenName = () => (!$player.hidden ? 'player' : !$sheet.hidden ? 'season-sheet' : PAGE === 'podcast' ? `podcast-${V.toLowerCase()}` : PAGE);
+// for the heatmaps: which screen is up, and how far the page is scrolled (in the design's points)
+window.__dwTapInfo = (target) => {
+  const s = screenName();
+  const inPage = !!target.closest('#scroll') && s !== 'player' && s !== 'season-sheet';
+  return { screen: s, scroll: s === 'player' ? $player.scrollTop : inPage ? scroll.scrollTop : 0, inPage: inPage || s === 'player' };
+};
+
+const $page = document.getElementById('page'), $sheet = document.getElementById('sheet'), $player = document.getElementById('player');
+const scroll = document.getElementById('scroll'), hdrBg = document.getElementById('hdrBg'), bdLayer = document.getElementById('bdLayer'), bdDim = document.getElementById('bdDim');
+
+/* ---------- pieces ---------- */
+const act = (icon, label, id) => `<button type="button" class="act" data-act="${id}"><img src="${A(icon)}" alt=""><span>${label}</span></button>`;
+const ACT = { save: act('i-bookmark.svg', 'Save', 'save'), share: act('i-share.svg', 'Share', 'share'), download: act('i-download.svg', 'Download', 'download'), trailer: act('i-movie.svg', 'Trailer', 'trailer'), message: act('i-mail.svg', 'Message', 'message') };
+const tabsHTML = (labels, on = 0) => `<div class="tabs" role="tablist">${labels.map((l, i) => `<button type="button" class="tab" role="tab" data-tab="${esc(l)}" aria-selected="${i === on}">${esc(l)}</button>`).join('')}</div>`;
+const line = `<img class="line" src="${A('i-line.svg')}" alt="">`;
+const card = (c) => `<article class="card" ${c.data || ''}>
+  <div class="info">
+    <div class="ep"><button type="button" class="th" data-play aria-label="Play ${esc(c.t)}"><img src="${c.th}" alt="" loading="lazy"><span class="badge">${esc(c.dur)}</span></button><p class="ttl" role="button" tabindex="0" data-play>${esc(c.t)}</p></div>
+    <p class="cd">${esc(c.d || '')}</p>
+    <p class="cm">${esc(c.m || '')}</p>
+  </div>
+  <div class="icons">
+    <button type="button" class="ib" data-play aria-label="Play"><img src="${A('i-card-play.svg')}" alt=""></button>
+    <div class="right">
+      <button type="button" class="ib" aria-label="Download"><img src="${A('i-card-download.svg')}" alt=""></button>
+      <button type="button" class="ib" aria-label="More options"><img src="${A('i-card-dots.svg')}" alt=""></button>
+    </div>
+  </div>
+</article>`;
+const pub = (label, avatar) => `<div class="pub"><div class="avatar">${avatar}</div><span>${esc(label)}</span></div>`;
+const dwAvatar = `<img class="dw" src="${A('i-dw.svg')}" alt="">`;
+const hostAvatar = `<img class="host" src="${A('pd-host.png')}" alt="">`;
+const facts = (items) => `<div class="facts">${items.map((x, i) => (i ? '<p>·</p>' : '') + `<p>${esc(x)}</p>`).join('')}</div>`;
+// two lines at most, ending with "… more" when it is cut
+const SHORT = { podcast: 'Tired of the lies? Tired of the spin? Are you ready to hear the hard-hitting truth in comprehensive', movie: "When radical Islamic terrorists hijack a liberal college's pro-Palestine encampment, a ragtag" };
+const FULL = { podcast: 'Tired of the lies? Tired of the spin? Are you ready to hear the hard-hitting truth in comprehensive, conservative, principled fashion? The Ben Shapiro Show brings you all the news you need to know in the most fast moving daily program in America.', movie: MOV.description, series: 'Before Camelot, before the crown, one man’s visions ignite a civilization’s rebirth.' };
+const desc = (k, cls = 'desc') => SHORT[k] ? `<p class="${cls}" data-full="${esc(FULL[k])}">${esc(SHORT[k])}… <button type="button" class="more">more</button></p>` : `<p class="${cls}">${esc(FULL[k])}</p>`;
+const heroBlock = ({ logo, gap, meta, d }) => `<section class="hero" style="gap:${gap}px"><div class="content">${logo}<div class="meta">${meta}</div>${d}</div></section>`;
+const body = (cta, actions) => `<section class="body"><div class="inner">
+  <button type="button" class="btn" data-cta><img src="${A('i-play-btn.svg')}" alt="">${esc(cta)}</button>
+  <div class="actions">${actions.map((k) => ACT[k]).join('')}</div>
+</div></section>`;
+
+/* ---------- content ---------- */
+const seasons = POD.seasons.map((s) => ({ name: `Season ${s.name}`, episodes: s.episodes }));
+const latest = seasons[0].episodes[0];
+let season = 0;
+function episodesHTML() {
+  // newest first, and older seasons follow under their own title, like the web page
+  let out = '', pos = 0;
+  for (let si = season; si < seasons.length; si++) {
+    const eps = seasons[si].episodes.map((ep, i) => ({ ep, i })).filter(({ i }) => !(PAGE === 'podcast' && V === 'A' && si === 0 && i === 0));
+    if (si !== season) out += `<div class="divider"><p>${esc(seasons[si].name)}</p><i></i></div>`;
+    out += eps.map(({ ep, i }) => card({ th: ep.thumb, dur: fmtDur(ep.duration), t: ep.title, d: ep.description, m: fmtDate(ep.publishedAt), data: `data-si="${si}" data-i="${i}" data-pos="${pos++}"` })).join(line);
+  }
+  return out;
+}
+const seasonTitle = () => `<button type="button" class="season" data-season-open><p>${esc(seasons[season].name)}</p><img src="${A('i-chevron-down.svg')}" alt=""></button>`;
+const TABS = {
+  podcast: ['Episodes', 'Extras', 'More Like This', 'Shorts', 'Shop', 'About'],
+  series: ['Episodes', 'Extras', 'More Like This', 'Shorts', 'Shop', 'About', 'Cast & Crew'],
+  movie: ['Extras', 'More Like This', 'Shorts', 'Shop', 'About', 'Cast & Crew'],
+};
+const showOf = { podcast: POD, series: SER, movie: MOV };
+function panelHTML(tab) {
+  const s = showOf[PAGE];
+  if (tab === 'Episodes' && PAGE === 'podcast') return `<section class="list" style="gap:16px">${seasonTitle()}${episodesHTML()}</section>`;
+  if (tab === 'Episodes') return `<section class="list" style="gap:20px"><div class="s-head"><p class="t">Season 1</p><p class="s">${SER.episodes.length} episodes</p></div>${SER.episodes.map((ep, i) => card({ th: ep.thumb, dur: fmtDur(ep.duration), t: `${i + 1}. ${ep.title}`, d: ep.description.replace(/^Episode \d+:\s*/, ''), data: `data-si="0" data-i="${i}" data-pos="${i}"` })).join(line)}</section>`;
+  if (tab === 'Extras') {
+    const ex = PAGE === 'podcast' ? seasons[1].episodes.slice(0, 6) : s.extras;
+    return `<section class="list" style="gap:20px;padding-top:24px">${ex.map((ep, x) => card({ th: ep.thumb, dur: fmtDur(ep.duration || 60), t: ep.title, d: ep.description, m: ep.duration ? fmtDur(ep.duration) : '', data: `data-extra="${x}"` })).join(line)}</section>`;
+  }
+  if (tab === 'More Like This') { const rel = PAGE === 'movie' ? (MOV.more || REL) : REL; return `<section class="panel-pad"><div class="grid2">${rel.map((r) => `<button type="button" class="tile" data-other="related"><img src="${r.img}" alt="" loading="lazy"><p>${esc(r.title)}</p></button>`).join('')}</div></section>`; }
+  if (tab === 'Shorts') return `<section class="panel-pad"><div class="grid2">${EXTRA.shorts.map((r) => `<button type="button" class="tile is-tall" data-other="short"><img src="${r.img}" alt="" loading="lazy"><p>${esc(r.title)}</p></button>`).join('')}</div></section>`;
+  if (tab === 'Shop') return `<section class="panel-pad"><div class="grid2">${(EXTRA.shop[PAGE] || []).map((p) => `<button type="button" class="tile is-square" data-other="shop"><img src="${p.img}" alt="" loading="lazy"><p>${esc(p.title)}</p><small>$${esc(p.price)}</small></button>`).join('')}</div></section>`;
+  if (tab === 'Cast & Crew') {
+    const cast = PAGE === 'movie' ? MOV.cast : [{ name: SER.host.name, role: 'Studio', img: SER.host.img }];
+    return `<section class="panel-pad"><div class="cast">${cast.map((c) => `<figure><img src="${c.img}" alt="" loading="lazy"><b>${esc(c.name)}</b><span>${esc(c.role)}</span></figure>`).join('')}</div></section>`;
+  }
+  // About
+  const rows = PAGE === 'podcast' ? [['Hosted by', 'Ben Shapiro'], ['Schedule', 'Live weekday mornings'], ['Format', 'Video podcast']]
+    : PAGE === 'series' ? [['Format', 'Limited series'], ['Episodes', String(SER.episodes.length)], ['Presented by', 'Daily Wire']]
+    : [['Directed by', (MOV.directedBy || []).join(', ')], ['Starring', (MOV.starring || []).join(', ')], ['Rated', MOV.rating]];
+  return `<section class="panel-pad about"><h3>About</h3><p>${esc(FULL[PAGE] || s.description)}</p><dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
+}
+
+/* ---------- pages ---------- */
+function render() {
+  const tabs = TABS[PAGE];
+  let html = '';
+  if (PAGE === 'podcast' && V === 'A') {
+    html = `<section class="p-head">
+      <div class="p-top"><img class="p-art" src="${A('pd-art.jpg')}" alt="The Ben Shapiro Show">
+        <div class="p-title"><h1>The Ben Shapiro Show</h1>${pub('Ben Shapiro', hostAvatar)}${facts(['Weekdays', 'News Commentary'])}</div></div>
+      ${desc('podcast', 'p-desc')}
+      <div class="actions">${ACT.save}${ACT.share}${ACT.message}</div>
+    </section>
+    <section class="feat"><p class="lt">Latest Episode</p>
+      <button type="button" class="fcard" data-featured aria-label="Play the latest episode: ${esc(latest.title)}">
+        <span class="fthumb"><img src="${EXTRA.heroThumb.podcast || latest.thumb}" alt=""><span class="dur">${esc(fmtDur(latest.duration))}</span></span>
+        <span class="fbody"><span class="fhead"><p>${esc(latest.title)}</p><img src="${A('i-more-options.svg')}" alt=""></span>
+        <span class="fmeta"><span>${esc(fmtDate(latest.publishedAt))}</span><img src="${A('i-dot.svg')}" alt=""><span>${esc(fmtDur(latest.duration))}</span></span></span>
+      </button></section>`;
+  } else if (PAGE === 'podcast') {
+    html = `<div class="topfade"></div>${heroBlock({ gap: 12, logo: `<img class="logo-pd" src="${POD.logo}" alt="Ben">`, meta: pub('Ben Shapiro', hostAvatar) + '<p class="dotsep">·</p>' + facts(['Weekdays', 'News Commentary']), d: desc('podcast') })}
+      ${body('Watch Latest Episode', ['save', 'share', 'message'])}`;
+  } else if (PAGE === 'series') {
+    html = `<div class="topfade"></div>${heroBlock({ gap: 12, logo: `<img class="logo-sr" src="${A('sr-logo.png')}" alt="The Pendragon Cycle: Rise of the Merlin">`, meta: pub('Daily Wire', dwAvatar) + '<p class="dotsep">·</p>' + facts([`${SER.episodes.length} episodes`, '2026', 'Fantasy']), d: desc('series') })}
+      ${body('Watch Episode 1', ['save', 'share', 'download', 'trailer'])}`;
+  } else {
+    html = `<div class="topfade"></div>${heroBlock({ gap: 8, logo: `<img class="logo-mv" src="${A('mv-logo.png')}" alt="Run Hide Fight">`, meta: pub('Daily Wire', dwAvatar) + '<p class="dotsep">·</p>' + facts([MOV.rating, fmtDur(MOV.runtime), 'Action']), d: desc('movie') })}
+      ${body('Watch Movie', ['save', 'share', 'download', 'trailer'])}`;
+  }
+  $page.innerHTML = html + tabsHTML(tabs) + `<div id="panel">${panelHTML(tabs[0])}</div>`;
+  // the cover behind the page
+  if (PAGE === 'podcast' && V === 'A') {
+    bdLayer.className = 'layer bd-pod';
+    bdLayer.innerHTML = `<img class="art-blur" src="${A('pd-art.jpg')}" alt=""><div class="scrim"></div>`;
+    bdLayer.style.height = document.querySelector('.p-head').offsetHeight + 'px';
+  } else {
+    const art = PAGE === 'podcast' ? POD.bg : PAGE === 'series' ? A('sr-hero.jpg') : A('mv-hero.jpg');
+    const pos = PAGE === 'podcast' ? '59% 50%' : '50% 50%';
+    bdLayer.className = 'layer bd-hero';
+    bdLayer.innerHTML = `<img class="art" src="${art}" alt="" style="object-position:${pos}"><img class="art-blur" src="${art}" alt="" style="object-position:${pos}"><div class="grad"></div>`;
+  }
+}
+render();
+
+/* ---------- the player ---------- */
+let tick;
+function openPlayer({ title, show, img, video, date, about, dur }) {
+  clearInterval(tick);
+  $player.innerHTML = `
+    <div class="ap-top"><button type="button" class="ap-close" aria-label="Close player"><img src="${A('i-chevron-down.svg')}" alt=""></button>
+      <div class="icons"><img src="${A('i-airplay.svg')}" alt=""><img src="${A('i-cast.svg')}" alt=""><img src="${A('i-dots.svg')}" alt=""></div></div>
+    <div class="ap-video">
+      ${video ? `<video src="${video}" autoplay muted playsinline loop></video>` : `<img src="${img}" alt="">`}
+      <div class="ap-ctrl" aria-hidden="true">
+        <span class="s"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M7 5v14M19 5L9 12l10 7z"/><rect x="5" y="5" width="2.4" height="14" rx="1"/></svg></span>
+        <span class="l"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="4" width="4" height="16" rx="1.5"/><rect x="14" y="4" width="4" height="16" rx="1.5"/></svg></span>
+        <span class="s"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M5 5l10 7L5 19z"/><rect x="16.6" y="5" width="2.4" height="14" rx="1"/></svg></span>
+      </div>
+      <div class="spin"><i></i></div>
+      <div class="ap-bar"><i></i><b></b></div>
+      <div class="ap-row"><span class="ap-time">0:00 / ${clock(dur || 60)}</span><span class="r"><span>•••</span><span class="ap-cc">CC</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span></div>
+    </div>
+    <div class="ap-body"><h1>${esc(title)}</h1><p class="show">${esc(show)}</p>
+      <div class="ap-about"><b>ABOUT EPISODE</b>${date ? `<em>${esc(date)}</em>` : ''}<p>${esc(about || '')}</p></div></div>`;
+  $player.hidden = false; $player.scrollTop = 0;
+  const bar = $player.querySelector('.ap-bar i'), knob = $player.querySelector('.ap-bar b'), time = $player.querySelector('.ap-time');
+  setTimeout(() => $player.querySelector('.spin')?.remove(), 900);
+  let t = 0; const total = dur || 60;
+  tick = setInterval(() => { t += 1; const p = Math.min(100, (t / total) * 100); bar.style.width = p + '%'; knob.style.left = p + '%'; time.textContent = `${clock(t)} / ${clock(total)}`; }, 1000);
+  $player.querySelector('.ap-close').addEventListener('click', () => { clearInterval(tick); $player.hidden = true; $player.innerHTML = ''; track('player_close'); });
+}
+const playEp = (si, i, via, pos) => {
+  if (PAGE === 'series') { const ep = SER.episodes[i]; track('play', { via, si: 0, i, pos, season: 'Season 1' }); return openPlayer({ title: `${i + 1}. ${ep.title}`, show: SER.title, img: ep.thumb, date: fmtDate(ep.publishedAt), about: ep.description, dur: ep.duration }); }
+  const ep = seasons[si].episodes[i];
+  track('play', { via, si, i, pos, season: seasons[si].name });
+  openPlayer({ title: ep.title, show: POD.title, img: ep.thumb, date: fmtDate(ep.publishedAt), about: ep.description, dur: ep.duration });
+};
+
+/* ---------- taps ---------- */
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const tab = t.closest('.tab');
+  if (tab) {
+    tab.parentElement.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === tab));
+    document.getElementById('panel').innerHTML = panelHTML(tab.dataset.tab);
+    track('tab', tab.dataset.tab); return;
+  }
+  const more = t.closest('.more');
+  if (more) { const p = more.parentElement; p.textContent = p.dataset.full; track('more'); return; }
+  if (t.closest('[data-featured]')) { playEp(0, 0, 'featured', 0); return; }
+  if (t.closest('[data-cta]')) {
+    if (PAGE === 'movie') { track('play', { via: 'cta', what: 'movie' }); openPlayer({ title: MOV.title, show: 'Daily Wire', img: A('mv-hero.jpg'), date: `${MOV.year} · ${MOV.rating}`, about: MOV.description, dur: MOV.runtime }); }
+    else playEp(0, 0, 'cta', 0);
+    return;
+  }
+  const a = t.closest('[data-act]');
+  if (a) {
+    if (a.dataset.act === 'trailer') {
+      const s = showOf[PAGE];
+      track('trailer');
+      openPlayer({ title: `${s.title} | Official Trailer`, show: PAGE === 'movie' ? 'Daily Wire' : SER.title, video: `shared/media/${PAGE === 'movie' ? 'movie' : 'series'}-trailer.mp4`, date: 'Trailer', about: s.description, dur: 40 });
+    } else track('action', a.dataset.act);
+    return;
+  }
+  const play = t.closest('[data-play]');
+  if (play) {
+    const c = play.closest('.card');
+    if (c.dataset.extra != null) {
+      const list = PAGE === 'podcast' ? seasons[1].episodes : showOf[PAGE].extras; const ep = list[Number(c.dataset.extra)];
+      track('play', { via: 'extra', title: ep.title });
+      openPlayer({ title: ep.title, show: showOf[PAGE].title, img: ep.thumb, date: ep.publishedAt ? fmtDate(ep.publishedAt) : '', about: ep.description, dur: ep.duration });
+    } else playEp(Number(c.dataset.si), Number(c.dataset.i), 'card', Number(c.dataset.pos));
+    return;
+  }
+  if (t.closest('[data-season-open]')) { openSheet(); return; }
+  const pick = t.closest('[data-season]');
+  if (pick) {
+    season = Number(pick.dataset.season); $sheet.hidden = true;
+    track('season', seasons[season].name);
+    const panel = document.getElementById('panel'); panel.innerHTML = panelHTML('Episodes');
+    scroll.scrollTop = Math.max(0, (panel.getBoundingClientRect().top - scroll.getBoundingClientRect().top) / scale + scroll.scrollTop - 48);
+    return;
+  }
+  if (t.closest('.sheet-dim')) { $sheet.hidden = true; track('season_close'); return; }
+  const other = t.closest('[data-other]');
+  if (other) track('open_other', other.dataset.other);
+});
+function openSheet() {
+  $sheet.innerHTML = `<div class="sheet-dim"></div><div class="sheet" role="dialog" aria-label="Seasons"><div class="grab"></div><h3>Seasons</h3>${seasons.map((s, i) => `<button type="button" data-season="${i}" aria-current="${i === season}">${esc(s.name)}<span>${s.episodes.length} episodes</span></button>`).join('')}</div>`;
+  $sheet.hidden = false; track('season_open');
+}
+
+/* ---------- scroll: the cover stays, blurs, fades and darkens ---------- */
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const onScroll = () => {
+  const y = scroll.scrollTop;
+  const t = Math.min(1, Math.max(0, y / 420)), e = t * (2 - t);
+  bdLayer.style.filter = e ? `blur(${(e * 18).toFixed(1)}px)` : '';
+  bdLayer.style.opacity = (1 - e * 0.3).toFixed(3);
+  bdLayer.style.transform = reduced ? '' : `scale(${(1 + e * 0.04).toFixed(3)})`;
+  const t2 = Math.min(1, Math.max(0, (y - 300) / 400));
+  bdDim.style.opacity = Math.min(0.97, e * 0.4 + t2 * (2 - t2) * 0.57).toFixed(3);
+  const [start, span] = PAGE === 'podcast' && V === 'A' ? [0, 60] : [330, 140];
+  hdrBg.style.opacity = Math.min(1, Math.max(0, (y - start) / span)).toFixed(3);
+};
+scroll.addEventListener('scroll', onScroll, { passive: true });
+
+/* ---------- the 393-point design, scaled to the phone's width ---------- */
+const screenEl = document.getElementById('screen');
+let scale = 1;
+function fit() {
+  scale = window.innerWidth / 393;
+  screenEl.style.transform = `scale(${scale})`;
+  screenEl.style.height = (window.innerHeight / scale) + 'px';
+  if (PAGE === 'podcast' && V === 'A') bdLayer.style.height = document.querySelector('.p-head').offsetHeight + 'px';
+}
+window.addEventListener('resize', fit); fit(); onScroll();
+document.documentElement.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>

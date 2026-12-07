@@ -1,0 +1,1195 @@
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DailyWire</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Libre+Franklin:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: Movie-detail hero over a fixed cover that fades and softly blurs on scroll; DS underline tabs; ContentCard episode grid. Two modes: podcast (newest first) and series (episode order). Dark mode of the DW 3.0 tokens. */
+:root {
+  color-scheme: dark;
+  --bg: #0A0909;            /* background/neutral/bold */
+  --surface: #151515;       /* background/neutral/subtle */
+  --surface-2: #292929;     /* background/neutral/subtlest */
+  --surface-2-hover: #424242;
+  --text: #FAFAFA;          /* text/neutral/bold */
+  --text-subtle: #DFDFDF;   /* text/neutral/subtle */
+  --text-subtlest: #8F8F8F; /* text/neutral/subtlest */
+  --border: #292929;        /* border/neutral/bold */
+  --border-overlay: #FFFFFF26;
+  --always-light: #FAFAFA;
+  --always-dark: #0A0909;
+  --pill: rgb(0 0 0 / .8);
+  --focus: #EB605E;          /* focus/brand */
+  --menu-bg: #151515;          /* background/neutral/medium */
+  --control-bg: rgb(41 41 41 / .85);
+  --trigger-bg: rgb(21 21 21 / .6);
+  --hover-tint: rgb(255 255 255 / .08);
+  --circle-border: #5C5C5C;  /* border/neutral/subtlest */
+  --sk-a: #151515; --sk-b: #292929;
+  --menu-shadow: 0 12px 32px rgb(0 0 0 / .5);
+  --logo-ink: #FAFAFA;
+  /* Body panel: starts transparent over the cover, settles to a translucent page color. */
+  --panel-bg: linear-gradient(180deg, rgb(10 9 9 / 0) 0, rgb(10 9 9 / .35) 120px, rgb(10 9 9 / .65) 360px, rgb(10 9 9 / .8) 600px, rgb(10 9 9 / .85) 100%);
+  --tabs-pt: 12px;
+  --dim-max: .4;
+  --font: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --font-exclusive: "Libre Caslon Text", Georgia, "Times New Roman", serif;
+  --max: 1400px;
+}
+/* Light mode (DW 3.0 Semantics/Color, Light). The hero sits on artwork, so it keeps its always-light text in both themes. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #FAFAFA; --surface: #F0F0F0; --surface-2: #DFDFDF; --surface-2-hover: #D1D1D1;
+    --text: #0A0909; --text-subtle: #5C5C5C; --text-subtlest: #5C5C5C;
+    --border: #D1D1D1; --border-overlay: #00000026;
+        --menu-bg: #FFFFFF; --control-bg: #F0F0F0; --trigger-bg: #FFFFFF; --hover-tint: rgb(0 0 0 / .06);
+    --circle-border: #8F8F8F; --sk-a: #F0F0F0; --sk-b: #DFDFDF; --menu-shadow: 0 12px 32px rgb(0 0 0 / .12);
+    --logo-ink: #0A0909;
+    --panel-bg: var(--bg);
+    --tabs-pt: 24px;
+    --dim-max: .7;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #FAFAFA; --surface: #F0F0F0; --surface-2: #DFDFDF; --surface-2-hover: #D1D1D1;
+  --text: #0A0909; --text-subtle: #424242; --text-subtlest: #5C5C5C;
+  --border: #D1D1D1; --border-overlay: #00000026;
+  --focus: #C23331;
+  --menu-bg: #FFFFFF; --control-bg: #F0F0F0; --trigger-bg: #FFFFFF; --hover-tint: rgb(0 0 0 / .06);
+  --circle-border: #D1D1D1; --sk-a: #F0F0F0; --sk-b: #E5E5E5; --menu-shadow: 0 12px 32px rgb(0 0 0 / .12);
+  --logo-ink: #0A0909;
+  --panel-bg: var(--bg);
+  --tabs-pt: 24px;
+  --dim-max: .7;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 16px; -webkit-font-smoothing: antialiased; }
+button, select { font: inherit; color: inherit; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+svg { flex-shrink: 0; }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 768px) { .wrap { padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); } }
+
+/* ---------- Fixed cover ---------- */
+.cover { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--always-dark); pointer-events: none; }
+.cover-media { position: absolute; inset: -24px; will-change: filter, opacity, transform; }
+.cover img, .cover video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--cover-pos, 72% 30%); }
+.cover video { opacity: 0; transition: opacity 1.2s ease; object-position: center 40%; }
+.cover video.is-playing { opacity: 1; }
+.mute-btn { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); bottom: 24px; z-index: 20; width: 48px; height: 48px; border: 0; border-radius: 999px; display: grid; place-items: center; background: rgb(0 0 0 / .6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: var(--always-light); cursor: pointer; opacity: 0; transition: opacity .6s, background .15s; pointer-events: none; }
+.mute-btn.is-visible { opacity: 1; pointer-events: auto; }
+.mute-btn:hover { background: rgb(0 0 0 / .8); }
+@media (min-width: 768px) { .mute-btn { right: max(24px, env(safe-area-inset-right, 0px)); } }
+@media (min-width: 1024px) { .mute-btn { bottom: 48px; } }
+.cover::after { content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgb(10 9 9 / .85) 0%, rgb(10 9 9 / .45) 38%, rgb(10 9 9 / 0) 65%),
+    linear-gradient(0deg, rgb(10 9 9 / .9) 0%, rgb(10 9 9 / 0) 45%); }
+/* Busy or bright artwork (movie key art, patterned show backdrops) gets a taller, darker scrim so the hero copy stays readable. */
+:root[data-cover="strong"] .cover::after { background:
+    linear-gradient(90deg, rgb(10 9 9 / .92) 0%, rgb(10 9 9 / .72) 35%, rgb(10 9 9 / .25) 60%, rgb(10 9 9 / 0) 78%),
+    linear-gradient(0deg, rgb(10 9 9 / .95) 0%, rgb(10 9 9 / .7) 30%, rgb(10 9 9 / .2) 60%, rgb(10 9 9 / 0) 80%); }
+@media (max-width: 767px) {
+  :root[data-cover="strong"] .cover::after { background: linear-gradient(0deg, rgb(10 9 9 / .98) 0%, rgb(10 9 9 / .9) 45%, rgb(10 9 9 / .5) 72%, rgb(10 9 9 / 0) 92%); }
+}
+.cover-dim { position: absolute; inset: 0; background: var(--bg); opacity: 0; will-change: opacity; }
+@media (max-width: 767px) {
+  .cover img { object-position: var(--cover-pos-mobile, 68% 50%); }
+  .cover video { object-position: 55% 40%; }
+  .cover::after { background: linear-gradient(0deg, rgb(10 9 9 / .97) 0%, rgb(10 9 9 / .85) 35%, rgb(10 9 9 / .45) 60%, rgb(10 9 9 / 0) 85%); }
+  /* Size the cover to the large viewport so it doesn't jump when the browser toolbar collapses. */
+  .cover { bottom: auto; height: 100vh; height: 100lvh; }
+}
+
+/* ---------- Header: HeaderTransparent + DesktopMenuNew / MobileMenuNew (apps/web/app_components/navigation) ---------- */
+.site-header { position: fixed; top: 0; left: 0; right: 0; z-index: 400; min-height: 50px; padding-top: env(safe-area-inset-top, 0px);
+  --nav-ink: #FFFFFF; --nav-divider: #525252; --nav-hover: #292929;
+  color: var(--nav-ink); background: linear-gradient(to bottom, rgba(21,21,21,0.79) 21%, rgba(21,21,21,0) 100%);
+  transition: background 0.4s ease-out, box-shadow 0.3s ease-out; }
+.site-header.is-scrolled { background: #050505; box-shadow: 0px 2px 20px rgba(0, 0, 0, 0.4); }
+/* followTheme: light readers get the page surface once past the hero */
+.site-header.is-scrolled.is-surface { --nav-ink: var(--text); --nav-divider: var(--border); --nav-hover: var(--surface-2); background: var(--bg); box-shadow: 0px 2px 20px rgba(0, 0, 0, 0.12); }
+.nav-inner { position: relative; display: flex; align-items: center; justify-content: flex-start; width: 100%; max-width: 1400px; height: 100%; margin: 0 auto; }
+.nav-logo { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); line-height: 0; }
+.nav-logo span { display: block; width: 140px; height: 22px; }
+.nav-logo svg { display: block; width: 100%; height: 100%; }
+.desk-nav { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 16px 32px; }
+.nav-links { display: flex; flex: 1; min-width: 0; align-items: center; gap: 2px; }
+.nav-right { display: flex; flex-shrink: 0; align-items: center; gap: 2px; }
+.nav-actions { display: flex; align-items: center; gap: 6px; }
+.nav-link { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 6px; border: 0; border-radius: 999px; background: transparent; color: var(--nav-ink); font: inherit; font-size: 14px; line-height: 18px; font-weight: 400; text-decoration: none; cursor: pointer; transition: background-color .15s; }
+.nav-link:hover { background: var(--nav-hover); }
+.nav-link.is-active { font-weight: 600; }
+.nav-links .nav-link:first-child { margin-left: -6px; }
+.nav-link .chev { width: 16px; height: 16px; }
+.election { background: linear-gradient(90deg, #2a60f7 0%, #2a60f7 35.1%, #fc002c 61.54%, #fc002c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nav-divider { display: flex; align-items: center; }
+.nav-divider svg path { stroke: var(--nav-divider); }
+.acct { display: inline-flex; align-items: center; height: 32px; padding: 0 4px; border-radius: 999px; }
+.acct span { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: #7C6DD6; color: #FAFAFA; font-size: 10px; line-height: 1; }
+.mob-nav { display: none; }
+@media (max-width: 1200px) {
+  .site-header { height: calc(64px + env(safe-area-inset-top, 0px)); }
+  .nav-inner { justify-content: space-between; }
+  .nav-logo span { width: 135px; }
+  .desk-nav { display: none; }
+  .mob-nav { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 12px 20px 12px 12px; }
+  .mob-left { display: flex; align-items: center; gap: 12px; }
+  .mob-btn { display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--nav-ink); cursor: pointer; padding: 8px; }
+  .mob-btn.search { padding: 0; width: 20px; height: 20px; }
+}
+
+/* ---------- Hero ---------- */
+/* Short enough that the first row of episodes shows on a laptop screen without scrolling. */
+.hero { position: relative; z-index: 10; height: max(520px, min(78vh, 56.25vw)); display: flex; }
+@media (max-width: 767px) { .hero { height: max(580px, min(80vh, 177vw)); height: max(580px, min(80svh, 177vw)); } }
+.hero .wrap { width: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 24px; }
+@media (min-width: 1024px) { .hero .wrap { padding-bottom: 24px; } }
+.hero-info { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; will-change: opacity, transform; }
+@media (min-width: 768px) { .hero-info { gap: 16px; } }
+.presenter { display: flex; align-items: center; gap: 12px; }
+.presenter img { width: 40px; height: 40px; border-radius: 999px; object-fit: cover; background: var(--surface-2); transition: box-shadow .15s; }
+.presenter:hover img { box-shadow: 0 0 0 2px rgb(250 250 250 / .5); }
+.presenter small { display: block; font-size: 12px; line-height: 1; color: #8F8F8F; }
+.presenter strong { display: block; font-size: 14px; font-weight: 600; color: var(--always-light); }
+.presenter:hover strong { text-decoration: underline; }
+ /* Logos vary from wide wordmarks to stacked lockups: cap both sides so tall ones don't balloon. */
+.logo { display: block; width: auto; height: auto; max-width: min(260px, 78%); max-height: 96px; object-fit: contain; object-position: left bottom; }
+@media (min-width: 768px) { .logo { max-width: 320px; max-height: 120px; } }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; line-height: 1; color: #DFDFDF; }
+.meta i { font-style: normal; color: #8F8F8F; }
+.meta-host { display: inline-flex; align-items: center; gap: 8px; color: var(--always-light); font-weight: 600; }
+.meta-host img { width: 24px; height: 24px; border-radius: 999px; object-fit: cover; background: var(--surface-2); }
+.meta-host:hover { text-decoration: underline; text-underline-offset: 3px; }
+.desc-wrap { max-width: 560px; }
+.hero-desc { margin: 0; font-size: 16px; line-height: 1.5; color: #DFDFDF; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hero-desc.is-open { display: block; }
+.more-link { margin-top: 4px; padding: 0; border: 0; background: none; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--always-light); text-decoration: underline; text-underline-offset: 3px; }
+.cta-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
+@media (min-width: 1024px) { .cta-row { flex-direction: row; align-items: center; width: auto; } }
+.cta-stack { display: flex; flex-direction: column; gap: 10px; }
+.watch-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 62px; padding: 0 32px; white-space: nowrap; font-size: 14px; font-weight: 600; border-radius: 4px; border: 1px solid var(--always-light); background: var(--always-light); color: var(--always-dark); cursor: pointer; transition: background .15s; }
+@media (min-width: 768px) { .watch-cta { font-size: 16px; } }
+.watch-cta:hover { background: #D1D1D1; }
+/* Resume: progress rides inside the CTA, right of the label */
+[hidden] { display: none !important; }
+:root[data-snapshot] .proto, :root[data-snapshot] .mute-btn { display: none !important; }
+/* Static snapshot (1440 x 900 frame): no viewport units, no fixed layers */
+:root[data-snapshot] body { position: relative; }
+:root[data-snapshot] .cover { position: absolute; bottom: auto; height: 900px; }
+:root[data-snapshot] .hero { height: 702px; }
+:root[data-snapshot] .site-header { position: absolute; }
+/* ---------- Podcast: episode banner (same hero, episode as subject) ---------- */
+.logo.is-small { max-height: 44px; max-width: 200px; }
+@media (min-width: 768px) { .logo.is-small { max-height: 56px; max-width: 260px; } }
+.ep-head { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
+.ep-head .ep-title { color: var(--always-light); font-weight: 500; line-height: 1.2; text-shadow: 0 2px 24px rgb(0 0 0 / .45); }
+/* heading/500/md on phones, heading/500/lg from tablet up */
+.ep-head .ep-title { font-size: 24px; }
+@media (min-width: 768px) { .ep-head .ep-title { font-size: 32px; } }
+/* Episode backdrops are busy thumbnails: the scrim reaches higher and a light blur sits only in
+   the bottom band of the gradient, fading out by ~40% of the height. */
+.cover-blur { position: absolute; inset: 0; display: none; pointer-events: none;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(0deg, #000 0%, #000 10%, transparent 38%);
+  mask-image: linear-gradient(0deg, #000 0%, #000 10%, transparent 38%); }
+:root[data-banner="episode"] .cover-blur { display: block; }
+:root[data-banner="episode"] .cover::after { background:
+    linear-gradient(90deg, rgb(10 9 9 / .88) 0%, rgb(10 9 9 / .65) 38%, rgb(10 9 9 / .2) 62%, rgb(10 9 9 / 0) 80%),
+    linear-gradient(0deg, rgb(10 9 9 / .95) 0%, rgb(10 9 9 / .75) 35%, rgb(10 9 9 / .35) 62%, rgb(10 9 9 / 0) 85%); }
+@media (max-width: 767px) {
+  .cover-blur { -webkit-mask-image: linear-gradient(0deg, #000 0%, #000 15%, transparent 45%); mask-image: linear-gradient(0deg, #000 0%, #000 15%, transparent 45%); }
+  :root[data-banner="episode"] .cover::after { background: linear-gradient(0deg, rgb(10 9 9 / .97) 0%, rgb(10 9 9 / .88) 45%, rgb(10 9 9 / .45) 72%, rgb(10 9 9 / 0) 92%); }
+}
+.ep-grid { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: center; }
+@media (min-width: 1024px) { .ep-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; } }
+.ep-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; color: var(--always-light); order: 2; }
+@media (min-width: 1024px) { .ep-copy { order: 1; } }
+.ep-show img { display: block; height: 40px; width: auto; max-width: 180px; object-fit: contain; object-position: left center; }
+.ep-title { margin: 0; text-wrap: balance; }
+.ep-eyebrow { font-size: 12px; line-height: 1; font-weight: 600; color: #DFDFDF; } /* label/600/sm */
+/* ---------- Up next (CTA hover options) ---------- */
+.cta-wrap { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+@media (max-width: 1023px) { .cta-wrap { align-items: stretch; } }
+@media (min-width: 1024px) { .cta-row { align-items: flex-start; } .cta-row .actions { min-height: 62px; } }
+.cta-progress { display: inline-block; width: 48px; height: 4px; margin-left: 8px; border-radius: 2px; background: rgb(10 9 9 / .18); overflow: hidden; }
+.cta-progress > span { display: block; height: 100%; background: var(--always-dark); border-radius: 2px; }
+.bar { height: 3px; background: rgb(250 250 250 / .3); border-radius: 2px; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--always-light); }
+.actions { display: flex; align-items: center; gap: 8px; color: var(--always-light); }
+.action { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; border: 0; background: transparent; cursor: pointer; font-size: 14px; font-weight: 500; color: inherit; min-width: 64px; }
+@media (min-width: 1024px) { .action { flex-direction: row; padding: 16px; min-width: 0; } }
+.action:hover { opacity: .8; }
+
+/* ---------- Body panel ---------- */
+/* No edge between hero and body: the panel starts fully transparent and darkens over its first 600px. */
+.panel { position: relative; z-index: 10; background: var(--panel-bg); }
+
+/* DS <Tabs> · TabsList variant="underline" */
+.tabs { display: flex; gap: 20px; padding-top: var(--tabs-pt); border-bottom: 1px solid var(--border-overlay); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { margin-bottom: -1px; padding: 7px 0 9px; border: 0; border-bottom: 2px solid transparent; background: transparent; cursor: pointer; font-size: 14px; line-height: 1; font-weight: 500; color: var(--text-subtlest); white-space: nowrap; transition: color .15s, border-color .15s; }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+.tabpanel { padding-block: 24px 72px; }
+/* Phones: hero copy sits right above the tabs. */
+@media (max-width: 767px) {
+  .hero .wrap { padding-bottom: 8px; }
+  .tabs { padding-top: 16px; }
+  :root[data-theme="light"] .panel { background: var(--bg); }
+  :root[data-theme="light"] .tabs { padding-top: 16px; }
+}
+@media (max-width: 767px) and (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .panel { background: var(--bg); }
+  :root:not([data-theme="dark"]) .tabs { padding-top: 16px; }
+}
+@media (min-width: 1024px) { .tabpanel { padding-block: 32px 96px; } }
+
+.tab-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; }
+.tab-tools:empty { display: none; }
+/* Desktop: season + sort ride on the tab row, so the first row of episodes starts right under it. */
+@media (min-width: 768px) {
+  .tabbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--border-overlay); }
+  .tabbar .tabs { flex: 1; min-width: 0; border-bottom: 0; }
+  .tab-tools { margin: 0; padding-bottom: 6px; justify-content: flex-end; }
+}
+.tabpanel > .season-static { margin-bottom: 24px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.season { position: relative; display: inline-flex; }
+.season select { appearance: none; -webkit-appearance: none; height: 40px; padding: 0 44px 0 16px; border: 0; border-radius: 999px; background: var(--control-bg); color: var(--text); font-size: 14px; font-weight: 500; cursor: pointer; }
+.season select:hover { background: var(--surface-2-hover); }
+.season svg { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+/* Single season: heading/600/sm title with a body/400/sm subtitle */
+/* Shows: the season is a title with a chevron (as in the app), not a pill */
+.season-title select { height: auto; padding: 0 30px 0 0; border-radius: 0; background: transparent; font-size: 20px; line-height: 1.2; font-weight: 600; color: var(--text); }
+.season-title select:hover { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
+.season-title select option { font-size: 16px; font-weight: 400; color: var(--text); background: var(--menu-bg); }
+.season-title svg { right: 2px; width: 20px; height: 20px; }
+.season-static { display: flex; flex-direction: column; gap: 4px; }
+.season-static h2 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 600; color: var(--text); }
+.season-static p { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 400; color: var(--text-subtlest); }
+
+/* Sort: DS DropdownMenu */
+.sort { position: relative; margin-left: auto; }
+/* Same pill as the season select */
+.sort-trigger { display: inline-flex; align-items: center; gap: 12px; height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--control-bg); color: var(--text); cursor: pointer; font-size: 14px; font-weight: 500; }
+.sort-trigger:hover { background: var(--surface-2-hover); }
+.sort-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.sort-trigger svg { transition: transform .15s; }
+.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 200px; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--menu-bg); color: var(--text); box-shadow: var(--menu-shadow); }
+.menu button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 8px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; font-size: 14px; text-align: left; }
+.menu button:hover, .menu button:focus-visible { background: var(--surface-2); outline: none; }
+.menu button[aria-checked="false"] svg { visibility: hidden; }
+
+/* ---------- Episode grid: ContentCard (vertical, media leading) ---------- */
+.grid { display: grid; grid-template-columns: 1fr; gap: 40px 24px; }
+@media (min-width: 600px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 960px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1240px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.card { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* Hover: a 12px halo around the card, filled with the thumbnail's dominant colour fading down to nothing. */
+.card-glow { position: absolute; inset: -12px; z-index: -1; border-radius: 16px; pointer-events: none; opacity: 0; transition: opacity .25s ease;
+  background: linear-gradient(180deg, rgb(var(--dom, 120 120 120) / .22) 0%, rgb(var(--dom, 120 120 120) / 0) 85%); }
+.card:hover .card-glow, .card:focus-within .card-glow { opacity: 1; }
+.skeleton .card-glow { display: none; }
+@media (prefers-reduced-motion: reduce) { .card-glow { transition: none; } }
+.thumb { position: relative; aspect-ratio: 16 / 9; max-width: 100%; border-radius: 12px; overflow: hidden; background: var(--surface); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+.card:hover .thumb img { transform: scale(1.05); }
+.duration { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; background: var(--pill); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); color: var(--always-light); font-size: 14px; line-height: 1; }
+.thumb .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 0; background: rgb(250 250 250 / .35); }
+/* body/500/md (16/24) */
+.card-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
+.card-title a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.card-desc { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-subtlest); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-foot { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 4px; }
+.play-circle { width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--circle-border); display: grid; place-items: center; color: var(--text); }
+.watch-label { font-size: 16px; font-weight: 600; }
+.foot-meta { font-size: 16px; color: var(--text-subtlest); }
+/* Round icon button (card overflow menu). Lived in the old header block; restored here when the header was swapped for the production nav. */
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; transition: background-color .15s, color .15s; }
+.kebab { margin-left: auto; color: var(--text-subtlest); }
+.panel .icon-btn { color: var(--text-subtlest); }
+.kebab:hover { color: var(--text); background: var(--hover-tint); }
+.card.is-played .card-title { color: var(--text-subtle); }
+/* Versions b/c: no play button */
+.card-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.card-head { display: flex; align-items: flex-start; gap: 4px; }
+.card-head .card-title { flex: 1; min-width: 0; }
+.card-head .kebab { position: relative; z-index: 2; width: 32px; height: 32px; margin: -4px -8px 0 0; flex-shrink: 0; }
+.card-meta { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-subtlest); }
+
+.skeleton .thumb, .skeleton .sk { background: linear-gradient(90deg, var(--sk-a) 0%, var(--sk-b) 50%, var(--sk-a) 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.skeleton .sk { height: 16px; border-radius: 4px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.sentinel { height: 1px; }
+.season-divider { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+.season-divider h3 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 600; color: var(--text); white-space: nowrap; }
+.season-divider span { flex: 1; height: 1px; background: var(--text); opacity: .28; }
+
+/* ---------- More Like This (MovieMoreLikeThisCarousel) ---------- */
+.rail { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail a { flex: 0 0 auto; width: 181px; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; scroll-snap-align: start; background: var(--surface); }
+@media (min-width: 768px) { .rail a { width: 216px; } }
+.rail img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; display: block; }
+.rail a:hover img { transform: scale(1.05); }
+
+/* ---------- Details (MovieMetaData) ---------- */
+.details { display: grid; gap: 56px; }
+@media (min-width: 1024px) { .details { grid-template-columns: minmax(0, 1fr) 320px; gap: 96px; } }
+.label { margin: 0 0 20px; font-size: 16px; color: var(--text-subtlest); line-height: 1; }
+.synopsis { margin: 0; font-family: var(--font); font-size: 16px; line-height: 1.5; text-wrap: pretty; max-width: 65ch; }
+@media (min-width: 768px) { .synopsis { font-size: 20px; } }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 32px; margin: 56px 0 0; padding-top: 56px; border-top: 2px solid var(--border); }
+.facts dt { font-size: 14px; color: var(--text-subtlest); margin-bottom: 8px; }
+.facts dd { margin: 0; font-size: 16px; font-weight: 500; }
+.host { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.host img { width: 160px; height: 160px; border-radius: 999px; object-fit: cover; background: var(--surface-2); }
+.host-name { font-size: 16px; line-height: 1.2; font-weight: 600; }
+.host-role { font-size: 14px; color: var(--text-subtlest); }
+.poster { width: 100%; max-width: 320px; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; }
+.background { margin: 0 0 56px; padding-bottom: 56px; border-bottom: 2px solid var(--border); }
+
+/* Cast & Crew (MovieCastCrewCarousel) */
+.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 32px 24px; }
+@media (min-width: 768px) { .cast { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }
+/* Shorts (9:16) and Shop */
+.shorts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 16px; }
+@media (min-width: 768px) { .shorts-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
+.short { display: flex; flex-direction: column; gap: 8px; }
+.short-img { aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: var(--surface); }
+.short-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+.short:hover .short-img img { transform: scale(1.04); }
+.short-title { font-size: 14px; line-height: 1.5; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 32px 20px; }
+@media (min-width: 768px) { .shop-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+.product { display: flex; flex-direction: column; gap: 8px; }
+.product-img { aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #F0F0F0; }
+.product-img img { width: 100%; height: 100%; object-fit: contain; display: block; transition: transform .3s; }
+.product:hover .product-img img { transform: scale(1.04); }
+.product-title { font-size: 14px; line-height: 1.2; font-weight: 500; }
+.product-price { font-size: 14px; font-weight: 600; }
+.product-price s { font-weight: 400; color: var(--text-subtlest); margin-left: 4px; }
+.cast figure { margin: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+.cast img { width: 120px; height: 120px; border-radius: 999px; object-fit: cover; background: var(--surface-2); margin-bottom: 8px; transition: transform .3s; }
+@media (min-width: 768px) { .cast img { width: 140px; height: 140px; } }
+.cast figure:hover img { transform: scale(1.05); }
+.cast b { font-size: 14px; font-weight: 500; }
+@media (min-width: 768px) { .cast b { font-size: 16px; } }
+.cast span { font-size: 12px; color: var(--text-subtlest); }
+@media (min-width: 768px) { .cast span { font-size: 14px; } }
+
+/* ---------- Footer & prototype controls ---------- */
+.site-footer { position: relative; z-index: 10; background: var(--bg); border-top: 1px solid var(--border); }
+.site-footer .wrap { padding-block: 32px 96px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; font-size: 14px; color: var(--text-subtlest); }
+.site-footer .dw-logo { display: block; width: 140px; }
+.site-footer .dw-logo svg { display: block; width: 100%; height: auto; }
+.site-footer .dw-logo path[fill="white"] { fill: var(--logo-ink); }
+.site-footer .dw-logo g[opacity] path { fill: var(--logo-ink); }
+.proto { position: fixed; z-index: 50; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: calc(100% - 32px); }
+.seg { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: rgb(21 21 21 / .92); border: 1px solid rgb(255 255 255 / .15); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 13px; box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+.seg span { padding: 0 6px 0 10px; color: rgb(250 250 250 / .5); }
+.seg button { border: 0; border-radius: 999px; padding: 7px 12px; background: transparent; cursor: pointer; color: rgb(250 250 250 / .75); font-weight: 500; }
+.seg button[aria-pressed="true"] { background: var(--always-light); color: var(--always-dark); }
+.proto-panel { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.proto-toggle { display: none; }
+/* Phones: the controls collapse behind one button at the top right, under the header. */
+@media (max-width: 767px) {
+  .proto { top: calc(76px + env(safe-area-inset-top, 0px)); bottom: auto; right: max(12px, env(safe-area-inset-right, 0px)); flex-direction: column; align-items: flex-end; }
+  .proto-toggle { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .15); background: rgb(21 21 21 / .85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--always-light); cursor: pointer; box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+  .proto-toggle[aria-expanded="true"] { background: var(--always-light); color: var(--always-dark); }
+  .proto-panel { display: none; flex-direction: column; align-items: flex-end; }
+  .proto.is-open .proto-panel { display: flex; }
+  .seg span { min-width: 56px; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .thumb img, .rail img { transition: none; } .skeleton .thumb, .skeleton .sk { animation: none; } }
+
+/* ---------- Hero option: Glass (prototype toggle) ----------
+   No gradients: the art is shown clean, the hero copy sits on a frosted dark-glass card,
+   and the body starts on a solid page colour with a hard top edge. Built for light mode. */
+:root[data-hero="glass"] { --panel-bg: var(--bg); --tabs-pt: 24px; }
+:root[data-hero="glass"] .panel { background: var(--bg) !important; }
+:root[data-hero="glass"] .cover::after { display: none; }
+:root[data-hero="glass"] .hero-info { width: 100%; max-width: 600px; padding: 24px; border-radius: 16px;
+  background: rgb(10 9 9 / .55); border: 1px solid rgb(255 255 255 / .12);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); }
+@media (max-width: 767px) {
+  :root[data-hero="glass"] .hero-info { padding: 16px; border-radius: 12px; }
+  :root[data-hero="glass"] .tabs { padding-top: 16px !important; }
+}
+/* ---------- Usability test: no prototype controls, and the web player every play opens ---------- */
+.proto, .mute-btn { display: none !important; }
+html.is-playing, html.is-playing body { overflow: hidden; }
+.wp { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: var(--bg); color: var(--text); -webkit-overflow-scrolling: touch; }
+.wp[hidden] { display: none; }
+.wp-top { height: 56px; display: flex; align-items: center; gap: 8px; padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); background: #050505; color: #fff; }
+.wp-back { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; color: inherit; cursor: pointer; }
+.wp-logo { display: block; width: 120px; }
+.wp-logo svg { display: block; width: 100%; height: auto; }
+.wp-video { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+.wp-video img, .wp-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wp-load { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .35); }
+.wp-load i { width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .3); border-top-color: #fff; animation: wp-spin .8s linear infinite; }
+@keyframes wp-spin { to { transform: rotate(360deg); } }
+.wp-controls { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 12px 8px; background: linear-gradient(to top, rgb(0 0 0 / .7), rgb(0 0 0 / 0)); color: #fff; }
+.wp-bar { height: 3px; background: rgb(255 255 255 / .3); border-radius: 2px; overflow: hidden; }
+.wp-bar span { display: block; width: 0; height: 100%; background: #db3d3b; transition: width 1s linear; }
+.wp-row { display: flex; align-items: center; justify-content: space-between; padding-top: 6px; font-size: 12px; }
+.wp-body { padding: 16px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); max-width: 900px; }
+.wp-show { margin: 0 0 6px; font-size: 14px; font-weight: 500; color: var(--text-subtlest); }
+.wp-title { margin: 0 0 8px; font-size: 20px; line-height: 1.25; font-weight: 600; }
+.wp-meta { margin: 0 0 12px; font-size: 14px; color: var(--text-subtlest); }
+.wp-desc { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-subtle); }
+
+</style>
+
+<div class="cover" aria-hidden="true"><div class="cover-media" id="coverMedia"><img id="coverImg" alt=""><video id="coverVideo" muted loop playsinline preload="none"></video></div><div class="cover-blur" aria-hidden="true"></div><div class="cover-dim" id="coverDim"></div></div>
+
+<header class="site-header" id="siteHeader" data-label="global-header-transparent">
+  <div class="nav-inner">
+    <a class="nav-logo" href="#" aria-label="Daily Wire home"><span><svg fill='none' height='100%' preserveAspectRatio='xMidYMid meet' viewBox='0 0 296 28' width='100%' xmlns='http://www.w3.org/2000/svg' aria-hidden="true" > <g fill='var(--nav-ink)'> <path d='M41.5739 4.85054H14.5517C15.8269 6.00841 17.196 7.45575 18.5573 9.23167H41.566L43.3967 4.85054H41.5739Z' /> <path d='M20.1219 11.4222C19.6056 10.6399 19.0814 9.91231 18.5572 9.23167C17.1881 7.45575 15.8268 6.00841 14.5516 4.85054C10.9293 1.55687 8.02686 0.516358 7.88603 0.469418H0V4.85054V9.23167V13.6128H21.6397C21.139 12.9165 20.6304 12.1811 20.1219 11.4222Z' /> <path d='M21.6474 13.6128C22.8287 15.2322 24.0257 16.6952 25.1836 17.9939H41.5737L43.4044 13.6128H41.5737V13.6206H21.6474V13.6128Z' /> <path d='M25.1837 17.9939H0V22.3751H29.5726C28.227 21.1859 26.7327 19.7307 25.1837 17.9939Z' /> <path d='M35.495 26.7562H41.5738L43.4045 22.375H41.5738H29.5805C32.8898 25.301 35.3072 26.6545 35.495 26.7562Z' /> <path clipRule='evenodd' d='M75.6763 2.42528C73.1728 1.01706 69.887 0.312939 65.5841 0.312939C64.0194 0.312939 62.6112 0.312943 61.0465 0.391178C59.4818 0.391178 58.3083 0.547644 57.5259 0.547644V0.860589C57.9953 1.09529 57.9953 2.2688 57.9953 11.344V15.021C57.9953 24.8003 57.9953 26.0521 57.4477 26.365V26.6779C58.3083 26.7562 59.4818 26.7562 60.4988 26.8344C61.7506 26.8344 63.4718 26.9127 65.0364 26.9127C69.2611 26.9127 72.9381 26.1303 75.6763 24.3309C79.5098 21.9056 81.8568 18.0722 81.8568 13.1434C81.9351 8.91873 80.0575 4.77231 75.6763 2.42528ZM72.234 20.5757C70.5911 21.7492 68.3223 22.2968 66.0535 22.2968C65.3494 22.2968 64.4888 22.2968 63.9412 22.2186C63.7847 22.2186 63.7064 22.1403 63.7064 21.9839V4.92878C64.4106 4.85054 65.2711 4.77231 66.1317 4.77231C68.7135 4.77231 70.904 5.39818 72.4687 6.41523C74.6593 7.90168 75.911 10.4052 75.911 13.2999C75.911 16.6639 74.4246 19.011 72.234 20.5757Z' fillRule='evenodd' /> <path clipRule='evenodd' d='M106.501 15.0993L99.3029 7.62939e-06H98.4424L91.0883 15.0993C86.2378 24.9568 85.5337 26.365 85.0643 26.5997V26.8344H88.5066H91.8707V26.5997C91.4795 26.365 92.1054 25.035 93.6701 21.5927H103.371C104.936 25.035 105.483 26.4433 105.092 26.5997V26.8344H108.926H112.29V26.5997C111.977 26.365 111.273 24.9568 106.501 15.0993ZM95.3912 17.5245V17.4463C97.66 12.4393 98.2077 11.0311 98.5988 10.014C98.9118 10.9528 99.4594 12.4393 101.65 17.5245H95.3912Z' fillRule='evenodd' /> <path clipRule='evenodd' d='M122.93 0.469418H126.294V0.704111C125.824 1.01705 125.824 2.26881 125.824 11.4222V15.0993H125.746C125.746 24.8786 125.746 26.1303 126.294 26.5215V26.7562H122.93H119.487V26.5215C120.035 26.1303 120.035 24.9568 120.035 15.1775V11.4222C120.035 2.26881 120.035 1.01705 119.566 0.704111V0.469418H122.93Z' fillRule='evenodd' /> <path clipRule='evenodd' d='M152.659 22.1404H152.972C152.972 24.1745 152.972 25.035 152.893 26.8344H145.461H137.012V26.5997C137.481 26.365 137.481 25.035 137.481 15.2557V11.4222H137.56C137.56 2.26881 137.56 1.01705 137.09 0.704111V0.469418H140.532H143.818V0.704111C143.349 1.09528 143.349 2.26881 143.349 11.4222V15.0993V22.2186C143.349 22.4533 143.427 22.5315 143.662 22.5315H149.842C150.703 22.5315 151.172 22.5315 151.642 22.4533C152.033 22.3751 152.581 22.2186 152.659 22.1404Z' fillRule='evenodd' /> <path clipRule='evenodd' d='M177.616 0.469418H180.745V0.704111C180.276 0.938815 179.572 2.19057 173.391 11.9699L170.731 15.8816V16.8204C170.731 24.8786 170.731 26.2868 171.279 26.5997V26.8344H167.915H164.472V26.5997C165.02 26.365 165.02 24.9568 165.02 16.9769V16.2728L162.282 11.9699C156.18 2.26881 155.397 1.01705 154.85 0.704111V0.469418H158.605H162.204V0.704111C161.812 0.938815 162.673 2.34704 164.785 5.86759C165.881 7.74522 167.132 9.77931 167.915 11.1093H167.993C168.697 9.70108 169.871 7.90169 171.122 5.94583C173.313 2.34704 174.252 0.86058 173.861 0.704111V0.469418H177.616Z' fillRule='evenodd' /> <path clipRule='evenodd' d='M219.8 0.391178H223.007V0.625884C222.538 0.938822 222.147 2.19057 219.33 10.8746L213.854 27.2256H213.071C205.952 13.6128 205.013 11.5787 204.309 9.93578C203.605 11.6569 202.666 13.7693 195.39 27.2256H194.608L189.21 10.8746C186.315 2.2688 185.924 0.860587 185.455 0.625884V0.391178H188.897H192.339V0.625884C191.87 0.860587 192.339 2.19057 194.373 8.76226C195.312 11.8134 195.86 13.5346 196.329 15.4904H196.407C197.19 13.691 198.05 11.8916 199.615 8.68403C201.336 5.55466 202.979 2.81645 204.074 0.625884H204.857C206.03 2.73821 207.517 5.39818 209.473 8.76226C210.881 11.6569 211.82 13.6128 212.602 15.334H212.68C213.228 13.2999 213.697 11.6569 214.48 8.91873C216.514 2.11233 217.061 0.860587 216.592 0.625884V0.391178H219.8Z' fillRule='evenodd' /> <path clipRule='evenodd' d='M234.821 0.469418H238.185V0.704111C237.715 1.01705 237.715 2.26881 237.715 11.4222V15.0993H237.637C237.637 24.8786 237.637 26.1303 238.185 26.5215V26.7562H234.821H231.378V26.5215C231.926 26.1303 231.926 24.9568 231.926 15.1775V11.4222C231.926 2.26881 231.926 1.01705 231.457 0.704111V0.469418H234.821Z' fillRule='evenodd' /> <path clipRule='evenodd' d='M268.775 23.8615C263.063 16.8204 262.359 16.0381 261.89 15.334V15.2557C262.516 15.021 263.376 14.5516 264.081 14.0822C265.489 13.2216 267.288 11.1875 267.288 8.05816C267.288 3.59879 264.002 1.64293 261.655 0.938817C259.934 0.46941 258.135 0.312939 255.944 0.312939C254.927 0.312939 253.284 0.312943 252.345 0.391178C251.25 0.391178 250.233 0.469417 249.529 0.469417V0.704111C249.998 0.86058 249.998 2.26881 249.998 11.4222V15.0993C249.998 24.8786 249.998 26.365 249.529 26.5215V26.7562H252.737H255.866V26.5215C255.475 26.2868 255.396 24.8786 255.396 17.681V16.351H256.414C259.465 20.2627 262.046 23.7051 264.237 26.5997C264.628 26.678 265.098 26.7562 265.489 26.7562H267.914H271.2V26.5215C270.809 26.365 269.635 25.035 268.775 23.8615ZM259.386 12.0481C258.604 12.4393 257.587 12.7522 256.492 12.7522C256.101 12.7522 255.709 12.7522 255.396 12.7522V4.61583C255.709 4.61583 256.257 4.53761 256.961 4.53761C259.778 4.53761 261.577 6.02406 261.577 8.44933C261.577 10.327 260.482 11.5005 259.386 12.0481Z' fillRule='evenodd' /> <path clipRule='evenodd' d='M295.765 22.0621H296C296 24.0962 296 25.1915 296 26.7562H288.568H280.04V26.5215C280.51 26.2868 280.51 24.8786 280.51 15.0993L280.431 11.4222C280.431 2.26881 280.431 0.86058 279.962 0.704111V0.469418H287.864H295.609C295.609 1.95587 295.609 3.12939 295.609 5.16348H295.374C295.14 4.77231 293.418 4.69407 291.071 4.69407H286.143V11.344H290.993C293.34 11.344 294.122 11.344 294.357 11.1093H294.514V13.3781V15.8034H294.357C294.122 15.5687 293.34 15.4904 291.071 15.4904H286.143V21.8274C286.143 22.1404 286.143 22.2968 286.377 22.4533C288.333 22.4533 290.993 22.4533 292.793 22.4533C294.435 22.4533 295.452 22.3751 295.765 22.0621Z' fillRule='evenodd' /> </g> </svg></span></a>
+    <nav class="desk-nav" aria-label="Primary">
+      <div class="nav-links">
+        <a class="nav-link" href="#">News</a>
+        <a class="nav-link is-active" href="#">Shows &amp; Movies</a>
+        <a class="nav-link" href="#">All Access</a>
+        <button class="nav-link" type="button">Shop<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button class="nav-link" type="button"><span class="election">The Midterms</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+      <div class="nav-right">
+        <a class="nav-link" href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4V14M12 14L16 10M12 14L8 10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path d="M5 17H19" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"/></svg>Download App</a>
+        <div class="nav-actions">
+          <button class="nav-link" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M3.75 11C3.75 6.99594 6.99594 3.75 11 3.75C15.0041 3.75 18.25 6.99594 18.25 11C18.25 12.9618 17.4708 14.7416 16.205 16.0468C16.1753 16.0688 16.1469 16.0932 16.1201 16.1201C16.0932 16.1469 16.0688 16.1753 16.0468 16.205C14.7416 17.4708 12.9618 18.25 11 18.25C6.99594 18.25 3.75 15.0041 3.75 11ZM16.6342 17.6949C15.112 18.9773 13.1462 19.75 11 19.75C6.16751 19.75 2.25 15.8325 2.25 11C2.25 6.16751 6.16751 2.25 11 2.25C15.8325 2.25 19.75 6.16751 19.75 11C19.75 13.1462 18.9773 15.112 17.6949 16.6342L21.5307 20.4701C21.8236 20.763 21.8236 21.2378 21.5307 21.5307C21.2378 21.8236 20.763 21.8236 20.4701 21.5307L16.6342 17.6949Z"/></svg><span>Search</span></button>
+          <div class="nav-divider" aria-hidden="true"><svg width="1" height="36" viewBox="0 0 1 36" fill="none"><path d="M0.5 0V36"/></svg></div>
+          <a class="acct" href="#" aria-label="Account"><span>AA</span></a>
+        </div>
+      </div>
+    </nav>
+    <div class="mob-nav">
+      <div class="mob-left">
+        <button class="mob-btn" type="button" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M20 17.25C20.4142 17.25 20.75 17.5858 20.75 18C20.75 18.4142 20.4142 18.75 20 18.75H4C3.58579 18.75 3.25 18.4142 3.25 18C3.25 17.5858 3.58579 17.25 4 17.25H20ZM20 11.25C20.4142 11.25 20.75 11.5858 20.75 12C20.75 12.4142 20.4142 12.75 20 12.75H4C3.58579 12.75 3.25 12.4142 3.25 12C3.25 11.5858 3.58579 11.25 4 11.25H20ZM20 5.25C20.4142 5.25 20.75 5.58579 20.75 6C20.75 6.41421 20.4142 6.75 20 6.75H4C3.58579 6.75 3.25 6.41421 3.25 6C3.25 5.58579 3.58579 5.25 4 5.25H20Z"/></svg></button>
+        <button class="mob-btn search" type="button" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M3.75 11C3.75 6.99594 6.99594 3.75 11 3.75C15.0041 3.75 18.25 6.99594 18.25 11C18.25 12.9618 17.4708 14.7416 16.205 16.0468C16.1753 16.0688 16.1469 16.0932 16.1201 16.1201C16.0932 16.1469 16.0688 16.1753 16.0468 16.205C14.7416 17.4708 12.9618 18.25 11 18.25C6.99594 18.25 3.75 15.0041 3.75 11ZM16.6342 17.6949C15.112 18.9773 13.1462 19.75 11 19.75C6.16751 19.75 2.25 15.8325 2.25 11C2.25 6.16751 6.16751 2.25 11 2.25C15.8325 2.25 19.75 6.16751 19.75 11C19.75 13.1462 18.9773 15.112 17.6949 16.6342L21.5307 20.4701C21.8236 20.763 21.8236 21.2378 21.5307 21.5307C21.2378 21.8236 20.763 21.8236 20.4701 21.5307L16.6342 17.6949Z"/></svg></button>
+      </div>
+      <div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="showTitle">
+    <div class="wrap">
+      <div class="hero-info" id="heroInfo">
+        <h1 class="sr-only" id="showTitle"></h1>
+        <img class="logo" id="heroLogo" alt="">
+        <div class="ep-head" id="epHead" hidden><span class="ep-eyebrow" id="epEyebrow"></span><h2 class="ep-title" id="epTitle"></h2></div>
+        <div class="meta" id="heroMeta"></div>
+        <div class="desc-wrap">
+          <p class="hero-desc" id="heroDesc"></p>
+          <button class="more-link" id="descToggle" type="button" aria-controls="heroDesc" aria-expanded="false" hidden>More</button>
+        </div>
+        <div class="cta-row">
+          <div class="cta-wrap" id="ctaWrap"><a class="watch-cta" id="watchCta" href="#"></a><div class="upnext" id="upnext"></div></div>
+          <div class="actions" id="actions"></div>
+        </div>
+      </div>
+    </div>
+    <button class="mute-btn" id="muteBtn" type="button" aria-label="Unmute trailer"></button>
+  </section>
+
+  <section class="panel" aria-label="Show content">
+    <div class="wrap">
+      <div class="tabbar"><div class="tabs" role="tablist" aria-label="Show sections" id="tablist"></div><div class="tab-tools" id="tabTools"></div></div>
+      <div class="tabpanel" role="tabpanel" id="panel" aria-labelledby=""></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer"><div class="wrap"><span class="dw-logo" aria-hidden="true"><svg fill='none' viewBox='0 0 195 20' width='100%' aria-hidden='true' xmlns='http://www.w3.org/2000/svg'>
+      <g opacity='0.45'>
+        <path d='M187.076 1.20117H183.67V11.7717H187.076V1.20117Z' fill='white'/>
+      </g>
+      <path d='M183.664 8.48779H187.07V19.0699H183.664V8.48779Z' fill='#D81C24'/>
+      <path d='M183.66 11.7939V8.48231H194.546L193.514 11.7939H183.66Z' fill='#D81C24'/>
+      <g opacity='0.45'>
+        <path d='M187.079 8.47461V11.7862H176.192L177.278 8.47461H187.079Z' fill='white'/>
+      </g>
+      <path d='M12.9262 10.031C12.9262 8.10106 12.0406 6.39872 10.4851 5.36346C9.41215 4.67461 7.85669 4.2609 6.06099 4.2609C5.4441 4.2609 4.85368 4.30643 4.37116 4.35196V16.009C4.37116 16.1001 4.4241 16.1456 4.50554 16.1456C4.93512 16.1931 5.52351 16.2149 6.00602 16.2149C7.61645 16.2149 9.19838 15.8249 10.3528 15.0213C11.8797 13.9622 12.9262 12.3292 12.9262 10.0548V10.031ZM17.1365 9.93998C17.1365 13.2952 15.5281 15.8704 12.8183 17.549C10.8882 18.7684 8.31275 19.3187 5.3362 19.3187C4.21032 19.3187 3.00301 19.2969 2.14588 19.2731C1.42109 19.2494 0.61689 19.2276 0 19.1821V19.0653C0.374613 18.8594 0.374613 18.0083 0.374613 11.3197V8.78991C0.374613 2.56055 0.374613 1.77866 0.0264672 1.61634V1.38673C0.590423 1.36495 1.42109 1.29567 2.52049 1.27192C3.64637 1.22639 4.63991 1.20264 5.71285 1.20264C8.71586 1.20264 11.0226 1.70938 12.7918 2.6516C15.8498 4.23715 17.1365 7.11133 17.1365 9.91623V9.93998Z' fill='white'/>
+      <path d='M30.7752 12.9511L30.7487 12.8818C29.2198 9.45533 28.8431 8.49134 28.6293 7.82426H28.6029C28.3606 8.49134 27.9595 9.45533 26.3776 12.8818L26.3511 12.9511H30.7752ZM25.1438 15.6867C24.0159 18.0323 23.5883 18.9746 23.8551 19.1131V19.2497H19.1357V19.1131C19.431 18.9746 19.9399 18.0323 23.3461 11.2962L28.495 0.995117H29.0854L34.1549 11.318C37.4796 18.0086 37.9621 18.9746 38.2573 19.1131V19.2497H33.1898V19.1131C33.4565 18.9746 33.029 18.0086 31.9561 15.6867H25.1438Z' fill='white'/>
+      <path d='M47.7433 11.3196C47.7433 18.0102 47.7433 18.8376 48.1179 19.1127V19.2513H43.3457V19.0909C43.7203 18.8376 43.7203 18.0102 43.7203 11.3433V8.78982C43.7203 2.56046 43.7203 1.70929 43.3722 1.47967V1.31934H48.0915V1.47967C47.7433 1.70929 47.7433 2.5367 47.7433 8.78982V11.3196Z' fill='white'/>
+      <path d='M56.0454 8.78936C56.0454 2.56 56.0454 1.70883 55.6973 1.47921V1.31689H60.3901V1.47921C60.042 1.7306 60.042 2.56 60.042 8.78936V16.1233C60.042 16.2836 60.0949 16.3311 60.2822 16.3311H64.6269C65.2438 16.3311 65.5655 16.3074 65.9156 16.2618C66.2088 16.2143 66.559 16.1233 66.6384 16.0322H66.8542C66.8257 17.4099 66.8257 18.0077 66.7992 19.2488H55.6973V19.0647C56.0454 18.8826 56.0454 17.9859 56.0454 11.3191V8.78936Z' fill='white'/>
+      <path d='M79.3131 11.8481V12.4677C79.3131 17.9626 79.3131 18.9286 79.6898 19.1127V19.2513H74.9155V19.089C75.2901 18.9068 75.2901 17.9626 75.2901 12.5152V12.0322L73.3865 9.11247C69.0947 2.51493 68.5593 1.64001 68.1826 1.45592V1.31934H73.3335V1.45592C73.0383 1.61823 73.6552 2.58223 75.1557 4.97342C75.9334 6.26205 76.7926 7.61798 77.3281 8.5602H77.383C77.892 7.61798 78.7227 6.35311 79.5554 5.0427C81.1108 2.58223 81.7277 1.57073 81.459 1.45592V1.31934H86.2862V1.45592C85.9645 1.64001 85.4555 2.49118 81.1108 9.11247L79.3131 11.8481Z' fill='white'/>
+      <path d='M113.403 19.2764H112.839C107.824 10.0105 107.181 8.6328 106.698 7.45898H106.672C106.189 8.65457 105.517 10.058 100.395 19.2764H99.8332L96.0239 8.12606C93.9859 2.24112 93.7172 1.32067 93.3955 1.13856V1H98.2227V1.13856C97.8746 1.32067 98.2227 2.21737 99.6723 6.67907C100.342 8.76938 100.69 9.91945 101.067 11.2754H101.146C101.684 10.0343 102.272 8.83867 103.4 6.65532C104.579 4.54126 105.733 2.63306 106.538 1.18409H107.073C107.877 2.6093 108.924 4.44822 110.292 6.7246C111.283 8.72386 111.929 10.0105 112.464 11.1843H112.517C112.894 9.80464 113.215 8.65457 113.806 6.81566C115.253 2.19559 115.63 1.2989 115.28 1.13856V1H119.759V1.13856C119.437 1.34443 119.142 2.21737 117.157 8.12606L113.403 19.2764Z' fill='white'/>
+      <path d='M130.729 11.199C130.729 17.8895 130.729 18.717 131.103 18.9921V19.1307H126.331V18.9703C126.706 18.717 126.706 17.8895 126.706 11.2227V8.66922C126.706 2.43985 126.706 1.58868 126.358 1.35907V1.19873H131.077V1.35907C130.729 1.58868 130.729 2.4161 130.729 8.66922V11.199Z' fill='white'/>
+      <path d='M147.525 6.62438C147.525 4.96955 146.265 4.00357 144.254 4.00357C143.798 4.00357 143.423 4.02733 143.181 4.0491V9.52033C143.395 9.54408 143.69 9.54408 143.958 9.54408C144.71 9.54408 145.461 9.35999 145.996 9.08485C146.748 8.71667 147.525 7.93478 147.525 6.64813V6.62438ZM139.371 8.67114C139.371 2.4398 139.371 1.47382 139.05 1.38277V1.2442C139.506 1.22243 140.257 1.19868 141.008 1.17492C141.652 1.15315 142.833 1.12939 143.529 1.12939C145.058 1.12939 146.373 1.2442 147.552 1.56685C149.215 2.02609 151.496 3.36025 151.496 6.41851C151.496 8.55633 150.207 9.93404 149.242 10.5318C148.733 10.8782 148.142 11.1989 147.686 11.3375V11.383C148.061 11.8422 148.517 12.3945 152.54 17.1769C153.183 17.935 154.016 18.8555 154.283 18.9921V19.1306H150.262C150.019 19.1306 149.671 19.1069 149.403 19.0376C147.847 17.0383 146.023 14.6927 143.906 12.0263H143.181V12.9468C143.181 17.8895 143.207 18.8555 143.502 18.9921V19.1306H139.05V18.9921C139.371 18.8555 139.371 17.8895 139.371 11.1989V8.67114Z' fill='white'/>
+      <path d='M168.214 11.4504H164.755V15.7953C164.755 16.0031 164.781 16.118 164.942 16.209C166.337 16.2328 168.187 16.2328 169.421 16.209C170.547 16.209 171.272 16.1635 171.486 15.9339H171.647C171.62 17.3135 171.62 18.0717 171.62 19.1287H160.41V18.9921C160.758 18.8536 160.758 17.8876 160.758 11.197V8.66924C160.758 2.4379 160.758 1.4739 160.437 1.33534V1.19678H171.404C171.404 2.23204 171.38 3.0357 171.38 4.39163H171.217C171.03 4.14024 169.822 4.07095 168.187 4.07095H164.755V8.59996H168.161' fill='white'/>
+      <path d='M171.219 8.56641H164.632L164.645 11.5673H169.916L171.219 8.56641Z' fill='white'/>
+    </svg></span><span>Shows &amp; Movies</span><span id="crumb"></span></div></footer>
+
+<div class="proto" id="proto" aria-label="Prototype controls">
+  <button class="proto-toggle" id="protoToggle" type="button" aria-expanded="false" aria-controls="protoPanel" aria-label="Prototype controls"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  <div class="proto-panel" id="protoPanel">
+  <div class="seg" role="group" aria-label="Show format"><span>Format</span>
+    <button type="button" data-mode="podcast" aria-pressed="true">Shapiro</button>
+    <button type="button" data-mode="knowles" aria-pressed="false">Knowles</button>
+    <button type="button" data-mode="walsh" aria-pressed="false">Walsh</button>
+    <button type="button" data-mode="morningwire" aria-pressed="false">Morning Wire</button>
+    <button type="button" data-mode="series" aria-pressed="false">Pendragon</button>
+    <button type="button" data-mode="movie" aria-pressed="false">Run Hide Fight</button>
+    <button type="button" data-mode="infidels" aria-pressed="false">Infidels</button>
+  </div>
+  <div class="seg" role="group" aria-label="Theme"><span>Theme</span>
+    <button type="button" data-theme-btn="dark" aria-pressed="false">Dark</button>
+    <button type="button" data-theme-btn="light" aria-pressed="false">Light</button>
+  </div>
+  <div class="seg" role="group" aria-label="Viewer"><span>Viewer</span>
+    <button type="button" data-viewer="new" aria-pressed="true">New</button>
+    <button type="button" data-viewer="returning" aria-pressed="false">Returning</button>
+  </div>
+  </div>
+</div>
+
+<script>
+(async () => {
+const DATA_KEYS = ['podcast', 'series', 'movie', 'related'];
+const loadJSON = (path) => fetch(path).then((r) => { if (!r.ok) throw new Error(path + ' ' + r.status); return r.json(); });
+const [dataParts, EXTRA] = await Promise.all([Promise.all(DATA_KEYS.map((k) => loadJSON(`shared/${k}.json`))), loadJSON('shared/extra.json')]);
+const DATA = Object.fromEntries(DATA_KEYS.map((k, i) => [k, dataParts[i]]));
+const PAGE = 12;
+const $ = (id) => document.getElementById(id);
+const ICON = {
+  play: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>',
+  playSm: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>',
+  check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+  replay: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  kebab: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+  chevron: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  save: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>',
+  saveOn: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg>',
+  share: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  trailer: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor"/></svg>',
+};
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+const fmtDur = (sec) => { const m = Math.max(1, Math.round(sec / 60)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`; };
+const left = (ep, p) => `${Math.max(1, Math.round((ep.duration * (1 - p)) / 60))}m left`;
+
+ICON.mute = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m22 9-6 6m0-6 6 6"/></svg>';
+ICON.sound = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+const fmtRuntime = (sec) => { const m = Math.round(sec / 60); return `${Math.floor(m / 60)}h ${m % 60}m`; };
+
+/* ---------- Mode definitions: what differs between a news podcast, a series and a movie ---------- */
+function podcastMode(show, { schedule, scheduleLong, coverPos, coverPosMobile, coverStrength, related, logoScale }) {
+  return {
+    logoScale,
+    show,
+    presenterLabel: 'Hosted by',
+    coverPos, coverPosMobile, coverStrength,
+    trailer: null,
+    seasons: show.seasons.map((s) => ({ name: `Season ${s.name}`, episodes: s.episodes })),
+    sorts: [{ id: 'newest', label: 'Newest first' }, { id: 'oldest', label: 'Oldest first' }],
+    defaultSort: 'newest',
+    // Returning viewer: halfway through the latest, finished the two before it.
+    progress: { 0: 0.46, 1: 1, 2: 1 },
+    tabs: ['Episodes', 'Extras', 'Shorts', 'More Like This', 'Shop', 'About'],  // host-led podcasts: no Cast & Crew
+    meta(s) { const y = s.seasonNames.map(Number).filter(Boolean); return [schedule, `${s.seasonNames.length} seasons`, `${Math.min(...y)}–${Math.max(...y)}`]; },
+    facts(s) { const y = s.seasonNames.map(Number).filter(Boolean); return [['Schedule', scheduleLong], ['Seasons', `${s.seasonNames.length} (${Math.min(...y)}–${Math.max(...y)})`], ['Format', 'Video podcast']]; },
+    cta(returning) { return returning ? { label: 'Resume Latest Episode', progress: this.progress[0] } : { label: 'Watch Latest Episode' }; },
+    next(returning) {
+      const ep = show.seasons[0].episodes[0]; const p = returning ? this.progress[0] : 0;
+      return { ep, title: ep.title, eyebrow: returning ? 'Continue watching' : 'Latest episode', meta: [fmtDate(ep.publishedAt), p ? left(ep, p) : fmtDur(ep.duration)].join(' · '), progress: p };
+    },
+    cardTitle: (ep) => ep.title,
+    cardMeta: (ep) => fmtDate(ep.publishedAt),
+    related,
+  };
+}
+const MODES = {
+  podcast: podcastMode(DATA.podcast, { schedule: 'Live weekdays', scheduleLong: 'Live weekday mornings', coverPos: '72% 30%', coverPosMobile: '68% 50%', related: DATA.related }),
+  series: {
+    show: DATA.series,
+    presenterLabel: 'Presented by',
+    coverPos: '70% 35%', coverPosMobile: '72% 40%',
+    trailer: 'shared/media/series-trailer.mp4',
+    seasons: [{ name: 'Season 1', episodes: DATA.series.episodes }],
+    sorts: [{ id: 'order', label: 'Episode order' }, { id: 'newest', label: 'Newest first' }],
+    defaultSort: 'order',
+    // Returning viewer: finished episodes 1–2, halfway through 3.
+    progress: { 0: 1, 1: 1, 2: 0.46 },
+    tabs: ['Episodes', 'Extras', 'Shorts', 'More Like This', 'Shop', 'About', 'Cast & Crew'],
+    meta(show) { return ['1 season', `${show.episodes.length} episodes`, new Date(show.episodes[0].publishedAt).getFullYear()]; },
+    facts(show) { return [['Format', 'Limited series'], ['Episodes', `${show.episodes.length}`], ['Released', fmtDate(show.episodes[0].publishedAt)], ['Presented by', show.host.name]]; },
+    cta(returning) { return returning ? { label: `Resume Episode ${Number(DATA.series.episodes[2].num)}`, progress: this.progress[2] } : { label: 'Watch Episode 1' }; },
+    next(returning) {
+      const i = returning ? 2 : 0; const ep = DATA.series.episodes[i]; const p = returning ? this.progress[i] : 0;
+      return { ep, title: ep.title, eyebrow: `${returning ? 'Continue · ' : ''}Episode ${i + 1}`, meta: p ? left(ep, p) : fmtDur(ep.duration), progress: p };
+    },
+    cardTitle: (ep) => `${Number(ep.num)}. ${ep.title}`,
+    cardMeta: (ep) => fmtDur(ep.duration),
+    extras: DATA.series.extras,
+    related: DATA.related,
+  },
+  movie: {
+    kind: 'movie',
+    show: DATA.movie,
+    presenterLabel: 'Presented by',
+    coverPos: '60% 30%', coverPosMobile: '60% 40%', coverStrength: 'strong',
+    trailer: 'shared/media/movie-trailer.mp4',
+    seasons: null,
+    tabs: ['Extras', 'Shorts', 'More Like This', 'Shop', 'About', 'Cast & Crew'],
+    meta(m) { return [m.year, m.rating, fmtRuntime(m.runtime)]; },
+    facts(m) { return [['Directed by', (m.directedBy || []).join(', ')], ['Starring', (m.starring || []).join(', ')], ['Rated', m.rating], ['Runtime', fmtRuntime(m.runtime)]]; },
+    cta(returning) { return returning ? { label: 'Resume', progress: 0.38 } : { label: 'Watch Now' }; },
+    next() { return null; },
+    extras: DATA.movie.extras,
+    related: DATA.movie.more,
+  },
+};
+
+const state = { banner: 'episode', upnext: 0, cardVersion: 'b', mode: 'podcast', viewer: 'new', season: 0, sort: 'newest', shown: PAGE, tab: 0, saved: false, descOpen: false, loading: false, muted: true };
+const M = () => MODES[state.mode];
+
+/* Episodes as ordered for the current sort; progress is keyed by the episode's position in the season's canonical order. */
+/* Episodes in display order. Newest-first lists don't stop at the end of a season: the older seasons
+   follow, each introduced by a divider, so the reader can keep scrolling back through the archive. */
+function episodeList() {
+  const m = M();
+  const canonicalNewest = m.defaultSort === 'newest';
+  const reversed = state.sort === 'oldest' || (!canonicalNewest && state.sort === 'newest');
+  const seasonIdx = reversed ? [state.season] : m.seasons.map((_, s) => s).filter((s) => s >= state.season);
+  const out = [];
+  for (const si of seasonIdx) {
+    const eps = m.seasons[si].episodes.map((ep, i) => ({ ep, i, si }));
+    if (reversed) eps.reverse();
+    out.push(...eps);
+  }
+  return out;
+}
+const progressOf = (i, si = state.season) => (state.viewer === 'returning' && si === 0 ? (M().progress[i] ?? 0) : 0);
+
+/* ---------- Hero ---------- */
+function renderHero() {
+  const m = M(); const s = m.show;
+  document.documentElement.style.setProperty('--cover-pos', m.coverPos);
+  document.documentElement.style.setProperty('--cover-pos-mobile', m.coverPosMobile);
+  if (m.coverStrength) document.documentElement.dataset.cover = m.coverStrength; else delete document.documentElement.dataset.cover;
+  $('coverImg').src = s.bg;
+  $('showTitle').textContent = s.title;
+  $('heroLogo').src = s.logo; $('heroLogo').alt = s.title;
+  // Host / studio leads the meta line; the category label is gone.
+  $('heroMeta').innerHTML = `<a class="meta-host" href="#" aria-label="${m.presenterLabel} ${esc(s.host.name)}"><img src="${s.host.img}" alt="">${esc(s.host.name)}</a>`
+    + m.meta(s).filter(Boolean).map((x) => `<i>·</i><span>${esc(x)}</span>`).join('');
+  $('heroDesc').textContent = s.description;
+  $('heroDesc').classList.toggle('is-open', state.descOpen);
+  requestAnimationFrame(updateDescToggle);
+
+  const cta = m.cta(state.viewer === 'returning');
+  const nx = m.next(state.viewer === 'returning');
+  const v = nx ? state.upnext : 0;
+  $('ctaWrap').dataset.upnext = v;
+  const labelHTML = v === 2
+    ? `<span class="cta-swap"><span class="l1">${esc(cta.label)}</span><span class="l2">${esc(nx.title)}</span></span>`
+    : esc(cta.label);
+  $('upnext').innerHTML = nx ? upnextHTML(v, nx) : '';
+  $('watchCta').innerHTML = `${ICON.play} ${labelHTML}` +
+    (cta.progress ? `<span class="cta-progress" role="progressbar" aria-label="Watched" aria-valuenow="${Math.round(cta.progress * 100)}" aria-valuemin="0" aria-valuemax="100"><span style="width:${cta.progress * 100}%"></span></span>` : '');
+
+  $('actions').innerHTML =
+    (m.trailer ? `<button class="action" type="button" data-act="trailer">${ICON.trailer}Trailer</button>` : '') +
+    `<button class="action" type="button" id="saveBtn" aria-pressed="${state.saved}">${state.saved ? ICON.saveOn : ICON.save}${state.saved ? 'Saved' : 'Save'}</button>` +
+    `<button class="action" type="button">${ICON.share}Share</button>`;
+  $('saveBtn').addEventListener('click', () => { state.saved = !state.saved; renderHero(); });
+  $('crumb').textContent = s.title;
+  renderEpisodeBanner();
+}
+/* ---------- Podcast banner focused on the latest episode ----------
+   Daily podcasts: ~half of show-page plays go to the latest episode and ~72% to the top three
+   (Mixpanel, 30 days), so the banner sells the newest episode and a "Recent" strip carries the next few.
+   Series and movies keep the show banner. */
+const isPodcast = () => ['podcast', 'knowles', 'walsh', 'morningwire'].includes(state.mode);
+function renderEpisodeBanner() {
+  const on = isPodcast() && state.banner === 'episode';
+  document.documentElement.dataset.banner = on ? 'episode' : 'show';
+  $('epHead').hidden = !on;
+  $('heroLogo').classList.toggle('is-small', on);
+  fitLogo($('heroLogo'));
+  if (!on) return;
+  // Same hero as the show banner; only the subject changes: the latest episode's thumbnail is the
+  // page background and its title/description lead, with the show logo kept small above.
+  const m = M(); const s = m.show;
+  const ep = s.seasons[0].episodes[0];
+  const returning = state.viewer === 'returning';
+  document.documentElement.style.setProperty('--cover-pos', '50% 35%');
+  document.documentElement.style.setProperty('--cover-pos-mobile', '50% 40%');
+  $('coverImg').src = (EXTRA.heroThumb && EXTRA.heroThumb[state.mode]) || ep.thumb;
+  $('epEyebrow').textContent = returning ? 'Continue watching' : '';
+  $('epEyebrow').hidden = !returning;
+  $('epTitle').textContent = ep.title;
+  $('heroMeta').innerHTML = `<a class="meta-host" href="#" aria-label="Hosted by ${esc(s.host.name)}"><img src="${s.host.img}" alt="">${esc(s.host.name)}</a><i>·</i><span>${esc(fmtDate(ep.publishedAt))}</span><i>·</i><span>${esc(fmtDur(ep.duration))}</span>`;
+  $('heroDesc').textContent = ep.description || '';
+  requestAnimationFrame(updateDescToggle);
+  // The CTA already is the episode, so the "up next" hover add-ons are off here.
+  $('ctaWrap').dataset.upnext = 0; $('upnext').innerHTML = '';
+  const cta = m.cta(returning);
+  $('watchCta').innerHTML = `${ICON.play} ${esc(returning ? 'Resume Latest Episode' : 'Watch Latest Episode')}` +
+    (cta.progress ? `<span class="cta-progress" role="progressbar" aria-label="Watched" aria-valuenow="${Math.round(cta.progress * 100)}" aria-valuemin="0" aria-valuemax="100"><span style="width:${cta.progress * 100}%"></span></span>` : '');
+}
+/* Tab content for every type. Podcasts have no Extras season, so their members-only bonus episodes
+   (Memberblock) stand in; series and movies use their own extras from the API. */
+function extrasFor() {
+  const m = M();
+  if (m.extras) return m.extras;
+  const all = m.seasons.flatMap((s) => s.episodes);
+  const bonus = all.filter((e) => /memberblock|members only|bonus/i.test(e.description || ''));
+  return (bonus.length >= 3 ? bonus : (m.seasons[1] || m.seasons[0]).episodes).slice(0, 8);
+}
+function castFor() {
+  if (M().kind === 'movie') return M().show.cast;
+  const s = M().show;
+  return [{ name: s.host.name, role: M().presenterLabel === 'Hosted by' ? 'Host' : 'Studio', img: s.host.img }];
+}
+/* ---------- Up next on the main CTA ----------
+   1 Popover card above the button      · mobile: compact row under the button
+   2 Label swap inside the button       · mobile: two-line button
+   3 Side peek replacing the actions    · mobile: full-width card under the button
+   4 Backdrop preview + caption         · mobile: caption above the button
+   5 "Up next" line that expands        · mobile: line, tap to expand          */
+function upnextHTML(v, n) {
+  const bar = n.progress ? `<span class="un-bar"><span style="width:${n.progress * 100}%"></span></span>` : '';
+  const thumb = `<span class="un-thumb"><img src="${n.ep.thumb}" alt="">${bar}</span>`;
+  const body = `<span class="un-body"><span class="un-eyebrow">${esc(n.eyebrow)}</span><b class="un-title">${esc(n.title)}</b><span class="un-meta">${esc(n.meta)}</span></span>`;
+  if (v === 1) return `<div class="un-card un-pop" role="tooltip">${thumb}${body}</div>`;
+  if (v === 2) return '';
+  if (v === 3) return `<div class="un-card un-peek">${thumb}${body}</div>`;
+  if (v === 4) return `<div class="un-caption"><span class="un-eyebrow">${esc(n.eyebrow)}</span> ${esc(n.title)} <span class="un-meta">· ${esc(n.meta)}</span></div>`;
+  if (v === 5) return `<div class="un-line"><button type="button" class="un-toggle" aria-expanded="false"><span class="un-eyebrow">Up next</span> <b>${esc(n.title)}</b> <span class="un-meta">· ${esc(n.meta)}</span>${ICON.chevron}</button>
+      <div class="un-more">${thumb}<span class="un-desc">${esc(n.ep.description || '')}</span></div></div>`;
+  return '';
+}
+// Option 4: the hero backdrop previews the episode while the button is hovered.
+(() => {
+  const wrap = document.getElementById('ctaWrap');
+  wrap.addEventListener('mouseenter', () => {
+    const nx = M().next(state.viewer === 'returning');
+    if (state.upnext !== 4 || !nx || window.matchMedia('(hover: none)').matches) return;
+    const img = document.getElementById('coverImg'); img.dataset.orig = img.src; img.src = nx.ep.thumb;
+  });
+  wrap.addEventListener('mouseleave', () => {
+    const img = document.getElementById('coverImg');
+    if (img.dataset.orig) { img.src = img.dataset.orig; delete img.dataset.orig; }
+  });
+  wrap.addEventListener('click', (e) => {
+    const tg = e.target.closest('.un-toggle'); if (!tg) return;
+    const line = tg.parentElement; const open = !line.classList.contains('is-open');
+    line.classList.toggle('is-open', open); tg.setAttribute('aria-expanded', open);
+  });
+})();
+/* Logo optical sizing. A fixed width/height box shrinks stacked marks (Walsh, Knowles) to a fraction of
+   wide wordmarks; plain equal area still reads small for them, because their letters are split over
+   several short lines. So height follows h = H0 * ratio^-0.6 (between equal area, 0.5, and equal width, 1),
+   width = h * ratio, clamped to a box. Thin, airy marks get a per-show optical scale on top (logoScale),
+   the same knob a CMS "logo scale" field would expose. */
+const LOGO_SIZES = {
+  normal: { desktop: { h0: 140, maxW: 300, maxH: 175 }, mobile: { h0: 104, maxW: 240, maxH: 130 } },
+  small:  { desktop: { h0: 70,  maxW: 200, maxH: 96 },  mobile: { h0: 56,  maxW: 170, maxH: 76 } },
+};
+const LOGO_EXP = 0.6;
+function fitLogo(img) {
+  if (!img.naturalWidth || !img.naturalHeight) return;
+  const ratio = img.naturalWidth / img.naturalHeight;
+  const s = LOGO_SIZES[img.classList.contains('is-small') ? 'small' : 'normal'][window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop'];
+  const scale = (M() && M().logoScale) || 1;
+  let h = s.h0 * Math.pow(ratio, -LOGO_EXP) * scale; let w = h * ratio;
+  const k = Math.min(1, s.maxW / w, s.maxH / h);
+  w *= k; h *= k;
+  Object.assign(img.style, { width: `${Math.round(w)}px`, height: `${Math.round(h)}px`, maxWidth: 'none', maxHeight: 'none' });
+}
+document.getElementById('heroLogo').addEventListener('load', (e) => fitLogo(e.target));
+window.addEventListener('resize', () => fitLogo(document.getElementById('heroLogo')));
+function updateDescToggle() {
+  const d = $('heroDesc'); const t = $('descToggle');
+  const overflowing = state.descOpen || d.scrollHeight > d.clientHeight + 1;
+  t.hidden = !overflowing;
+  t.textContent = state.descOpen ? 'Less' : 'More';
+  t.setAttribute('aria-expanded', state.descOpen);
+}
+$('descToggle').addEventListener('click', () => { state.descOpen = !state.descOpen; if (state.descOpen) TEST.track('more'); $('heroDesc').classList.toggle('is-open', state.descOpen); updateDescToggle(); });
+
+/* ---------- Background trailer: starts after a pause on the artwork, only while the hero is in view ---------- */
+const video = $('coverVideo'); const muteBtn = $('muteBtn');
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let trailerTimer; let trailerReady = false;
+function setupTrailer() {
+  clearTimeout(trailerTimer); trailerReady = false;
+  video.pause(); video.classList.remove('is-playing'); muteBtn.classList.remove('is-visible');
+  const src = M().trailer;
+  if (!src || reduced || state.snapshot) { video.removeAttribute('src'); video.load(); return; }
+  video.src = src; video.muted = state.muted; video.preload = 'auto';
+  trailerTimer = setTimeout(() => { trailerReady = true; syncTrailer(); }, 3500);
+}
+function syncTrailer() {
+  if (!trailerReady) return;
+  const inHero = window.scrollY < hero.offsetHeight * 0.7;
+  if (inHero && video.paused) {
+    video.play().then(() => { video.classList.add('is-playing'); muteBtn.classList.add('is-visible'); }).catch(() => {});
+  } else if (!inHero && !video.paused) {
+    video.pause();
+  }
+}
+function renderMute() { muteBtn.innerHTML = state.muted ? ICON.mute : ICON.sound; muteBtn.setAttribute('aria-label', state.muted ? 'Unmute trailer' : 'Mute trailer'); }
+muteBtn.addEventListener('click', () => { state.muted = !state.muted; video.muted = state.muted; renderMute(); });
+
+/* ---------- Tabs (DS underline) ---------- */
+function renderTabs() {
+  const tabs = M().tabs;
+  $('tablist').innerHTML = tabs.map((t, i) => `<button class="tab" role="tab" id="tab-${i}" aria-controls="panel" aria-selected="${i === state.tab}" tabindex="${i === state.tab ? 0 : -1}" type="button">${t}</button>`).join('');
+  $('panel').setAttribute('aria-labelledby', `tab-${state.tab}`);
+  [...$('tablist').children].forEach((b, i) => {
+    b.addEventListener('click', () => { state.tab = i; TEST.track('tab', tabs[i]); renderTabs(); renderPanel(); });
+    b.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      state.tab = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+      renderTabs(); renderPanel(); $(`tab-${state.tab}`).focus();
+    });
+  });
+}
+
+/* ---------- Cards ---------- */
+/* Card versions (prototype toggle):
+   a — current: play circle + "Watch · meta" footer
+   b — no play: title + menu, then date, then description */
+function cardHTML(ep, p, { title, meta }) {
+  const played = p >= 1; const inProgress = p > 0 && !played;
+  const pill = played ? `${ICON.check} Played` : inProgress ? left(ep, p) : fmtDur(ep.duration);
+  const v = state.cardVersion;
+  const kebab = `<button class="icon-btn kebab" type="button" aria-label="More options for ${esc(ep.title)}">${ICON.kebab}</button>`;
+  const thumb = `<div class="thumb">${ep.thumb ? `<img src="${ep.thumb}" alt="" loading="lazy">` : ''}
+      <span class="duration">${pill}</span>
+      ${p > 0 ? `<div class="bar"><span style="width:${p * 100}%"></span></div>` : ''}
+    </div>`;
+  const desc = ep.description ? `<p class="card-desc">${esc(ep.description)}</p>` : '';
+  const open = `<article class="card card-${v}${played ? ' is-played' : ''}"><span class="card-glow" aria-hidden="true"></span>`;
+  if (v === 'a') {
+    const label = played ? 'Watch again' : inProgress ? 'Resume' : 'Watch';
+    return `${open}${thumb}
+    <h3 class="card-title"><a href="#">${esc(title)}</a></h3>${desc}
+    <div class="card-foot">
+      <span class="play-circle" aria-hidden="true">${played ? ICON.replay : ICON.playSm}</span>
+      <span class="watch-label">${label}</span>
+      ${meta ? `<span class="foot-meta">· ${esc(meta)}</span>` : ''}
+      ${kebab}
+    </div>
+  </article>`;
+  }
+  // Without the play button, watch state lives only on the thumbnail (pill + bar); runtime is on the pill too,
+  // so the meta line carries just the date.
+  const metaLine = meta && meta !== fmtDur(ep.duration) ? esc(meta) : '';
+  const head = `<div class="card-head"><h3 class="card-title"><a href="#">${esc(title)}</a></h3>${kebab}</div>`;
+  const metaEl = metaLine ? `<p class="card-meta">${metaLine}</p>` : '';
+  return `${open}${thumb}<div class="card-body">${head}${metaEl}${desc}</div></article>`;
+}
+/* Dominant thumbnail colour: weight each pixel by saturation and brightness, take the strongest hue bucket, then keep it vivid. */
+const domCache = new Map();
+function dominantColor(img) {
+  if (domCache.has(img.src)) return domCache.get(img.src);
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, 32, 32);
+  const px = ctx.getImageData(0, 0, 32, 32).data;
+  const buckets = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (max < 0.15 || d < 0.08) continue;
+    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    const w = (d / max) * max;
+    const k = buckets[Math.floor(h / 30) % 12];
+    k.w += w; k.r += px[i] * w; k.g += px[i + 1] * w; k.b += px[i + 2] * w;
+  }
+  const top = buckets.reduce((a, b) => (b.w > a.w ? b : a));
+  let rgb = top.w ? [top.r / top.w, top.g / top.w, top.b / top.w] : [120, 120, 120];
+  // Lift to a readable, saturated stroke: scale so the brightest channel reaches ~220.
+  const m = Math.max(...rgb) || 1; rgb = rgb.map((v) => Math.round(Math.min(255, (v / m) * 220)));
+  const val = rgb.join(' ');
+  domCache.set(img.src, val); return val;
+}
+document.addEventListener('pointerover', (e) => {
+  const card = e.target.closest && e.target.closest('.card');
+  if (!card || card.dataset.dom) return;
+  const img = card.querySelector('.thumb img');
+  const apply = () => { try { card.style.setProperty('--dom', dominantColor(img)); card.dataset.dom = '1'; } catch (err) { card.dataset.dom = 'x'; } };
+  if (!img) return;
+  if (img.complete && img.naturalWidth) apply(); else img.addEventListener('load', apply, { once: true });
+});
+
+const skeletonHTML = (n) => Array.from({ length: n }, () => `<div class="card skeleton" aria-hidden="true"><div class="thumb"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:60%"></div></div>`).join('');
+
+/* ---------- Panels ---------- */
+function renderPanel() {
+  $('tabTools').innerHTML = '';
+  const m = M(); const name = m.tabs[state.tab]; const panel = $('panel');
+  if (io) io.disconnect();
+  if (name === 'Episodes') {
+    const multi = m.seasons.length > 1;
+    const sortLabel = m.sorts.find((s) => s.id === state.sort).label;
+    panel.innerHTML = `<div class="controls">
+        ${multi
+          ? `<label class="season season-title"><span class="sr-only">Season</span><select id="seasonSelect">${m.seasons.map((s, i) => `<option value="${i}"${i === state.season ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>${ICON.chevron}</label>`
+          : `<div class="season-static"><h2>${esc(m.seasons[0].name)}</h2><p>${m.seasons[0].episodes.length} episodes</p></div>`}
+        ${multi ? `        <div class="sort">
+          <button class="sort-trigger" id="sortTrigger" type="button" aria-haspopup="menu" aria-expanded="false"><span class="sr-only">Sort by </span>${esc(sortLabel)}${ICON.chevron}</button>
+          <div class="menu" id="sortMenu" role="menu" hidden>${m.sorts.map((s) => `<button role="menuitemradio" type="button" data-sort="${s.id}" aria-checked="${s.id === state.sort}">${esc(s.label)}${ICON.check}</button>`).join('')}</div>
+        </div>` : ''}
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="sentinel" id="sentinel"></div>
+`;
+    if (multi) $('seasonSelect').addEventListener('change', (e) => { state.season = Number(e.target.value); TEST.track('season', m.seasons[state.season].name); state.shown = PAGE; renderPanel(); });
+    wireSort();
+    renderGrid();
+  } else if (name === 'Extras') {
+    panel.innerHTML = `<div class="grid">${extrasFor().map((ep, x) => cardHTML(ep, 0, { title: ep.title, meta: '' }).replace('<article class="card', `<article data-extra="${x}" class="card`)).join('')}</div>`;
+  } else if (name === 'Shorts') {
+    panel.innerHTML = `<div class="shorts-grid">${EXTRA.shorts.map((s) => `<a class="short" href="#"><span class="short-img"><img src="${s.img}" alt="" loading="lazy"></span><span class="short-title">${esc(s.title)}</span></a>`).join('')}</div>`;
+  } else if (name === 'Shop') {
+    const items = EXTRA.shop[state.mode] || EXTRA.shop.movie;
+    panel.innerHTML = `<div class="shop-grid">${items.map((p) => {
+      const sale = p.compare && Number(p.compare) > Number(p.price);
+      return `<a class="product" href="#"><span class="product-img"><img src="${p.img}" alt="" loading="lazy"></span><span class="product-title">${esc(p.title)}</span><span class="product-price">$${esc(p.price)}${sale ? ` <s>$${esc(p.compare)}</s>` : ''}</span></a>`;
+    }).join('')}</div>`;
+  } else if (name === 'More Like This') {
+    panel.innerHTML = `<div class="rail">${m.related.map((r) => `<a href="#" aria-label="${esc(r.title)}"><img src="${r.img}" alt="${esc(r.title)}" loading="lazy"></a>`).join('')}</div>`;
+  } else if (name === 'Cast & Crew') {
+    panel.innerHTML = `<div class="cast">${castFor().map((c) => `<figure><img src="${c.img}" alt="" loading="lazy"><b>${esc(c.name)}</b><span>${esc(c.role)}</span></figure>`).join('')}</div>`;
+  } else {
+    const s = m.show;
+    const isMovie = M().kind === 'movie';
+    const side = isMovie
+      ? `<img class="poster" src="${s.poster}" alt="${esc(s.title)} poster">`
+      : `<div class="host"><img src="${s.host.img}" alt=""><span class="host-name">${esc(s.host.name)}</span><span class="host-role">${M().presenterLabel === 'Hosted by' ? 'Host' : 'Studio'}</span></div>`;
+    panel.innerHTML = `<div class="details"><div>
+      ${isMovie && s.background ? `<div class="background"><p class="label">Background</p><p class="synopsis">${esc(s.background)}</p></div>` : ''}
+      <p class="label">${isMovie ? 'Synopsis' : 'About'}</p><p class="synopsis">${esc(s.description)}</p>
+      <dl class="facts">${m.facts(s).filter(([, v]) => v).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>
+      <div>${side}</div></div>`;
+  }
+  panel.querySelectorAll('a[href="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+}
+
+function renderGrid() {
+  const m = M(); const list = episodeList();
+  const shown = list.slice(0, state.shown);
+  let lastSeason = state.season;
+  $('grid').innerHTML = shown.map(({ ep, i, si }) => {
+    const divider = si !== lastSeason ? `<div class="season-divider" role="separator"><h3>${esc(m.seasons[si].name)}</h3><span aria-hidden="true"></span></div>` : '';
+    lastSeason = si;
+    return divider + cardHTML(ep, progressOf(i, si), { title: m.cardTitle(ep), meta: m.cardMeta(ep) }).replace('<article class="card', `<article data-si="${si}" data-i="${i}" class="card`);
+  }).join('') + (state.loading ? skeletonHTML(4) : '');
+  const done = state.shown >= list.length;
+  $('grid').querySelectorAll('a[href="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+  observeSentinel(done);
+}
+
+// Infinite scroll: the next page loads when the reader nears the end of the grid.
+let io;
+function observeSentinel(done) {
+  if (io) io.disconnect();
+  if (done) return;
+  io = new IntersectionObserver((entries) => {
+    if (!entries[0].isIntersecting || state.loading) return;
+    state.loading = true; renderGrid();
+    setTimeout(() => { state.loading = false; state.shown += PAGE; renderGrid(); }, 700);
+  }, { rootMargin: '300px 0px' });
+  io.observe($('sentinel'));
+}
+
+function wireSort() {
+  if (!document.getElementById('sortTrigger')) return;
+  const trigger = $('sortTrigger'); const menu = $('sortMenu');
+  const close = () => { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); };
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = menu.hidden; menu.hidden = !open; trigger.setAttribute('aria-expanded', open);
+    if (open) menu.querySelector('[aria-checked="true"]').focus();
+  });
+  menu.addEventListener('keydown', (e) => {
+    const items = [...menu.children]; const i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); items[(i + items.length - 1) % items.length].focus(); }
+    if (e.key === 'Escape') { close(); trigger.focus(); }
+  });
+  menu.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state.sort = b.dataset.sort; state.shown = PAGE; renderPanel(); }));
+}
+document.addEventListener('click', (e) => {
+  const menu = $('sortMenu');
+  if (menu && !menu.hidden && !e.target.closest('.sort')) { menu.hidden = true; $('sortTrigger').setAttribute('aria-expanded', 'false'); }
+});
+
+/* ---------- Prototype controls ---------- */
+function setPressed(attr, value) { document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset[attr] === value)); }
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+  state.mode = b.dataset.mode; state.season = 0; state.sort = M().defaultSort || 'newest'; state.shown = PAGE; state.tab = 0; state.descOpen = false;
+  setPressed('mode', state.mode); window.scrollTo({ top: 0 }); renderAll();
+}));
+document.querySelectorAll('[data-viewer]').forEach((b) => b.addEventListener('click', () => {
+  state.viewer = b.dataset.viewer; setPressed('viewer', state.viewer); renderHero(); if (M().tabs[state.tab] === 'Episodes') renderGrid();
+}));
+document.querySelectorAll('a[href="#"]').forEach((a) => a.addEventListener('click', (e) => e.preventDefault()));
+
+/* ---------- Scroll: cover stays fixed, fades and softly blurs; hero copy holds, then lifts away ---------- */
+const siteHeader = $('siteHeader');
+const coverMedia = $('coverMedia'); const coverDim = $('coverDim'); const heroInfo = $('heroInfo'); const hero = document.querySelector('.hero');
+let ticking = false;
+let dimMax = 0.4;
+const phone = window.matchMedia('(max-width: 767px)');
+const readTheme = () => { dimMax = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dim-max')) || 0.4; };
+function onScroll() {
+  ticking = false;
+  const h = hero.offsetHeight; const y = window.scrollY;
+  const t = Math.min(1, Math.max(0, y / (h * 0.9)));
+  const ease = t * (2 - t);
+  coverMedia.style.filter = `blur(${(ease * 8).toFixed(1)}px)`;
+  coverMedia.style.opacity = (1 - ease * 0.45).toFixed(3);
+  coverMedia.style.transform = reduced ? 'none' : `scale(${(1 + ease * 0.04).toFixed(3)})`;
+  coverDim.style.opacity = (ease * dimMax).toFixed(3);
+  // Copy stays fully visible for the first 35% of the hero, then fades out by 85%.
+  const ti = Math.min(1, Math.max(0, (y - h * 0.35) / (h * 0.5)));
+  heroInfo.style.opacity = (1 - ti).toFixed(3);
+  // Phones: the copy stays put and only fades; the lift reads as jitter on a small screen.
+  heroInfo.style.transform = reduced || phone.matches ? 'none' : `translateY(${(-ti * 24).toFixed(1)}px)`;
+  muteBtn.style.opacity = muteBtn.classList.contains('is-visible') ? (1 - ti).toFixed(3) : '';
+  syncTrailer();
+  const scrolled = y >= 600;
+  siteHeader.classList.toggle('is-scrolled', scrolled);
+  siteHeader.classList.toggle('is-surface', scrolled && typeof currentTheme === 'function' && currentTheme() === 'light');
+}
+window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+window.addEventListener('resize', updateDescToggle);
+
+function renderAll() { renderHero(); renderTabs(); renderPanel(); setupTrailer(); onScroll(); }
+/* Theme: follows the viewer's system setting until a button picks one. */
+const sysLight = window.matchMedia('(prefers-color-scheme: light)');
+function currentTheme() { return document.documentElement.dataset.theme || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); }
+function syncThemeButtons() { document.querySelectorAll('[data-theme-btn]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeBtn === currentTheme())); readTheme(); onScroll(); }
+document.querySelectorAll('[data-theme-btn]').forEach((b) => b.addEventListener('click', () => { document.documentElement.dataset.theme = b.dataset.themeBtn; syncThemeButtons(); }));
+sysLight.addEventListener('change', syncThemeButtons);
+new MutationObserver(syncThemeButtons).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+const proto = $('proto'); const protoToggle = $('protoToggle');
+const setProto = (open) => { proto.classList.toggle('is-open', open); protoToggle.setAttribute('aria-expanded', open); };
+protoToggle.addEventListener('click', (e) => { e.stopPropagation(); setProto(!proto.classList.contains('is-open')); });
+document.addEventListener('click', (e) => { if (!e.target.closest('#proto')) setProto(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && proto.classList.contains('is-open')) { setProto(false); protoToggle.focus(); } });
+
+// Deep links for reviews and Figma snapshots: ?mode=walsh&theme=light&viewer=returning&banner=show&snapshot=1
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('mode') && MODES[q.get('mode')]) { state.mode = q.get('mode'); state.sort = M().defaultSort || 'newest'; setPressed('mode', state.mode); }
+  if (q.get('viewer')) { state.viewer = q.get('viewer'); setPressed('viewer', state.viewer); }
+  if (q.get('banner')) { state.banner = q.get('banner'); }
+  if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
+  if (q.get('snapshot')) { document.documentElement.dataset.snapshot = '1'; state.snapshot = true; }
+})();
+/* ---------- Usability test: what the participant does is reported to the test page around this one ----------
+   Every play (the banner's button, an episode card, an extra, the trailer) opens the web player, like the site does. */
+const TEST = (() => {
+  const track = (name, data) => { try { if (window.parent !== window && window.parent.__dwTrack) window.parent.__dwTrack(name, data); } catch (e) { /* opened on its own */ } };
+  const setScreen = (s) => { document.documentElement.dataset.screen = s; };
+  return { track, setScreen };
+})();
+TEST.setScreen(new URLSearchParams(location.search).get('mode') || 'podcast');
+// for the heatmaps: which screen is up, and how far it is scrolled (in 393-wide points, like the app)
+// (scroll in CSS pixels: px; the test scales it to the width the heatmaps use)
+window.__dwTapInfo = (target) => {
+  const s = document.documentElement.dataset.screen;
+  if (s === 'player') return { screen: 'player', scroll: player.scrollTop, inPage: !target.closest('.wp-top'), px: true };
+  const fixed = target.closest('.site-header');
+  return { screen: s, scroll: fixed ? 0 : window.scrollY, inPage: !fixed, px: true };
+};
+requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.dataset.ready = '1'; }));
+
+const player = document.createElement('section');
+player.className = 'wp'; player.hidden = true; player.setAttribute('aria-label', 'Video player');
+document.body.appendChild(player);
+const logoSVG = (document.querySelector('.site-header .dw-logo svg, .site-header a svg') || {}).outerHTML || '<b>DAILYWIRE</b>';
+const clock = (sec) => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+let tick;
+function openPlayer({ title, show, img, video, meta, desc, dur }) {
+  clearInterval(tick);
+  player.innerHTML = `
+    <div class="wp-top"><button class="wp-back" type="button" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg></button><span class="wp-logo">${logoSVG}</span></div>
+    <div class="wp-video">
+      ${video ? `<video src="${video}" autoplay muted playsinline loop></video>` : `<img src="${img}" alt="">`}
+      <div class="wp-load" aria-hidden="true"><i></i></div>
+      <div class="wp-controls"><div class="wp-bar"><span></span></div><div class="wp-row"><span class="wp-time">0:00 / ${clock(dur || 0)}</span><span class="wp-icons"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span></div></div>
+    </div>
+    <div class="wp-body">
+      <p class="wp-show">${esc(show)}</p>
+      <h1 class="wp-title">${esc(title)}</h1>
+      ${meta ? `<p class="wp-meta">${esc(meta)}</p>` : ''}
+      ${desc ? `<p class="wp-desc">${esc(desc)}</p>` : ''}
+    </div>`;
+  player.hidden = false; player.scrollTop = 0;
+  document.documentElement.classList.add('is-playing');
+  TEST.setScreen('player');
+  const bar = player.querySelector('.wp-bar span'), time = player.querySelector('.wp-time');
+  let t = 0; const total = dur || 60;
+  window.setTimeout(() => player.querySelector('.wp-load')?.remove(), 900);
+  tick = setInterval(() => { t += 1; bar.style.width = Math.min(100, (t / total) * 100) + '%'; time.textContent = `${clock(t)} / ${clock(total)}`; }, 1000);
+  player.querySelector('.wp-back').addEventListener('click', closePlayer);
+}
+function closePlayer() {
+  clearInterval(tick); player.hidden = true; player.innerHTML = '';
+  document.documentElement.classList.remove('is-playing');
+  TEST.setScreen(state.mode); TEST.track('player_close');
+}
+const playEp = (ep, data) => {
+  const m = M(); const s = m.show;
+  TEST.track('play', data);
+  openPlayer({ title: m.cardTitle ? m.cardTitle(ep) : ep.title, show: s.title, img: ep.thumb, meta: [ep.publishedAt ? fmtDate(ep.publishedAt) : '', ep.duration ? fmtDur(ep.duration) : ''].filter(Boolean).join(' · '), desc: ep.description, dur: ep.duration });
+};
+// the banner's button
+$('watchCta').addEventListener('click', (e) => {
+  e.preventDefault();
+  const m = M(); const s = m.show;
+  if (m.kind === 'movie') { TEST.track('play', { via: 'cta', what: 'movie' }); openPlayer({ title: s.title, show: 'DailyWire+', img: s.bg, meta: [s.year, s.rating, fmtRuntime(s.runtime)].filter(Boolean).join(' · '), desc: s.description, dur: s.runtime }); return; }
+  playEp(m.seasons[0].episodes[0], { via: 'cta', si: 0, i: 0, season: m.seasons[0].name });
+});
+// episode cards and extras: the whole card plays it (the menu on it does nothing)
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.kebab') || !e.target.closest('#panel')) return;
+  const card = e.target.closest('.card[data-si], .card[data-extra]');
+  if (card) {
+    e.preventDefault();
+    const m = M();
+    if (card.dataset.extra != null) { const ep = extrasFor()[Number(card.dataset.extra)]; TEST.track('play', { via: 'extra', title: ep.title }); openPlayer({ title: ep.title, show: m.show.title, img: ep.thumb, meta: ep.duration ? fmtDur(ep.duration) : '', desc: ep.description, dur: ep.duration }); return; }
+    const si = Number(card.dataset.si), i = Number(card.dataset.i);
+    const pos = [...document.querySelectorAll('#grid .card[data-si]')].indexOf(card);
+    playEp(m.seasons[si].episodes[i], { via: 'card', si, i, pos, season: m.seasons[si].name });
+    return;
+  }
+  if (e.target.closest('.short, .product, .rail a')) TEST.track('open_other', e.target.closest('.short') ? 'short' : e.target.closest('.product') ? 'shop' : 'related');
+});
+// the trailer, from the actions under the banner
+$('actions').addEventListener('click', (e) => {
+  if (!e.target.closest('[data-act="trailer"]')) return;
+  const m = M(); const s = m.show;
+  TEST.track('trailer');
+  openPlayer({ title: `${s.title} | Official Trailer`, show: s.title, video: m.trailer, meta: 'Trailer', desc: s.description, dur: 40 });
+});
+
+renderMute();
+renderAll();
+syncThemeButtons();
+})();
+</script>
